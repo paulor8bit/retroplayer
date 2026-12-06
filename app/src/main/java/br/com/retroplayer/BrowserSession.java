@@ -176,6 +176,28 @@ final class BrowserSession {
     if (!pageUrl.isEmpty())
       container.setVisibility(View.VISIBLE);
   }
+  /** A 1-pixel slot in the main screen: the WebView always stays attached to a live window. */
+  android.widget.FrameLayout parking;
+  void park(android.widget.FrameLayout slot) {
+    parking = slot;
+    if (host == null && !destroyed && web.getParent() != slot) {
+      if (web.getParent() != null)
+        ((ViewGroup) web.getParent()).removeView(web);
+      context.setBaseContext(slot.getContext());
+      slot.addView(web, new android.widget.FrameLayout.LayoutParams(1, 1));
+      web.onResume();
+      web.resumeTimers();
+    }
+  }
+  void unpark(android.widget.FrameLayout slot) {
+    if (parking != slot)
+      return;
+    parking = null;
+    if (web.getParent() == slot)
+      slot.removeView(web);
+    if (host == null)
+      context.setBaseContext(service);
+  }
   void detach(BrowserActivity activity) {
     if (host != activity)
       return;
@@ -183,6 +205,10 @@ final class BrowserSession {
       ((ViewGroup) web.getParent()).removeView(web);
     host = null;
     context.setBaseContext(service);
+    if (parking != null && !destroyed) {
+      context.setBaseContext(parking.getContext());
+      parking.addView(web, new android.widget.FrameLayout.LayoutParams(1, 1));
+    }
     // Detaching from the Activity window must not look like "page hidden" to the site.
     web.dispatchWindowVisibilityChanged(backgroundEnabled ? View.VISIBLE : View.GONE);
     web.onResume();

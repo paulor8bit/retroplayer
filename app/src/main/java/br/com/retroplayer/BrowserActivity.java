@@ -447,10 +447,22 @@ void toast(String s) {
 public void onBackPressed() {
   if (fullscreen != null)
     hideFullscreen();
-  else if (home.getVisibility() != View.VISIBLE && web.canGoBack())
+  else if (home.getVisibility() != View.VISIBLE && web.canGoBack() && !backWouldStopMusic())
     web.goBack();
   else
     finish();
+}
+/** While music plays, "back" into another site (consent/redirect pages) would reload and stop it. */
+boolean backWouldStopMusic() {
+  if (session == null || !session.playing)
+    return false;
+  WebBackForwardList list = web.copyBackForwardList();
+  int at = list.getCurrentIndex();
+  if (at <= 0)
+    return true;
+  String now = Uri.parse(String.valueOf(list.getCurrentItem().getUrl())).getHost();
+  String before = Uri.parse(String.valueOf(list.getItemAtIndex(at - 1).getUrl())).getHost();
+  return now == null || !now.equalsIgnoreCase(before);
 }
 @Override
 protected void onResume() {

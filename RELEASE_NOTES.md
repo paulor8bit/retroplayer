@@ -1,3 +1,8 @@
+# RetroPlayer Together 2.1.1
+
+- YouTube Music continua tocando ao voltar para a tela inicial do app: o player da web fica "estacionado" (1 pixel, invisível) na tela principal em vez de ficar solto, o que fazia o Android/Chromium suspender a página.
+- Com música tocando, o botão Voltar não volta mais para outro site (como a tela de consentimento do Google), o que recarregava a página e parava a música; ele sai direto para o app.
+
 # RetroPlayer Together 2.1
 
 - Visual retrô de aparelho de som: painel metálico, display VFD verde com relógio grande, título rolando, indicadores SHUF/REP, analisador de espectro decorativo, teclas físicas chanfradas e fontes retrô (Share Tech Mono e Rajdhani). A página da sala segue o mesmo estilo.

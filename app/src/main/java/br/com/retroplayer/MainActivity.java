@@ -32,6 +32,7 @@ public class MainActivity extends Activity {
   Ui.SpectrumView spectrum;
   TextView shuffleLed, repeatLed;
   View powerLed;
+  FrameLayout parkSlot;
   Ui.ProgressTrace trace;
   TextView playbackState, lyricLine, lyricNext, lyricStatus, captureLabel;
   Button captureButton, sourceButton;
@@ -210,6 +211,9 @@ public class MainActivity extends Activity {
       nav.addView(item, ip);
     }
     shell.addView(nav);
+    parkSlot = new FrameLayout(this);
+    parkSlot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+    shell.addView(parkSlot, new LinearLayout.LayoutParams(1, 1));
     switchTab(0);
   }
   void buildPlayer() {
@@ -625,7 +629,7 @@ public class MainActivity extends Activity {
               if (n == 4) { allowBackground(true); }
               if (n == 5)
                 new AlertDialog.Builder(MainActivity.this)
-                    .setTitle("RetroPlayer 2.1")
+                    .setTitle("RetroPlayer 2.1.1")
                     .setMessage(
                         "Música, vídeo e companhia.\n\nPlayer nativo para Android com pastas, "
                         + "favoritos, áudio em segundo plano, salas por link e chat.\n\nA "
@@ -1042,6 +1046,8 @@ public class MainActivity extends Activity {
       service = PlayerService.instance;
       if (service != null) {
         try {
+          if (service.browser != null && service.browser.parking != parkSlot)
+            service.browser.park(parkSlot);
           JSONObject s = new JSONObject(service.state);
           boolean webSource = service.browser != null && service.browser.active;
           boolean has = service.index >= 0;
@@ -1187,6 +1193,8 @@ public class MainActivity extends Activity {
   protected void onDestroy() {
     if (service != null)
       service.attach(null);
+    if (service != null && service.browser != null)
+      service.browser.unpark(parkSlot);
     handler.removeCallbacksAndMessages(null);
     super.onDestroy();
   }
