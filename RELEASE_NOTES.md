@@ -1,3 +1,11 @@
+# RetroPlayer Together 2.1
+
+- Visual retrô de aparelho de som: painel metálico, display VFD verde com relógio grande, título rolando, indicadores SHUF/REP, analisador de espectro decorativo, teclas físicas chanfradas e fontes retrô (Share Tech Mono e Rajdhani). A página da sala segue o mesmo estilo.
+- Novo ícone em forma de fita cassete.
+- YouTube em segundo plano: a página nunca recebe "aba oculta" (o YouTube pausava ao apagar a tela ou minimizar), o aviso "Ainda está ouvindo?" é dispensado, e o app mantém CPU e Wi-Fi ativos enquanto toca.
+- Menu ⋮ → **Tocar com a tela apagada** pede ao Android para liberar o app da otimização de bateria (também perguntado na primeira abertura do YouTube Music).
+- Play/pausa da notificação e do fone funcionam no YouTube sem tocar na tela.
+
 # RetroPlayer Together 2.0
 
 - Nova identidade: tipografia de sistema, fundo azul-escuro, cartões discretos, controles mais claros e arte original de áudio em metal/luz azul.

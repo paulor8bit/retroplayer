@@ -24,11 +24,60 @@ final class BrowserSession {
   String queueId = "", guestUrl = "";
   boolean queueWasPlaying;
   final Handler handler = new Handler(Looper.getMainLooper());
+  PowerManager.WakeLock cpuLock;
+  android.net.wifi.WifiManager.WifiLock netLock;
+  /** Keeps the page "visible" and dismisses idle prompts so playback survives screen-off. */
+  static final String KEEP_PLAYING_JS = "(function(){if(window.__rpKeep)return;window.__rpKeep=1;"
+      + "function def(o,k,v){try{Object.defineProperty(o,k,{get:function(){return v},configurable:true})}catch(e){}}"
+      + "def(document,'hidden',false);def(document,'webkitHidden',false);"
+      + "def(document,'visibilityState','visible');def(document,'webkitVisibilityState','visible');"
+      + "try{document.hasFocus=function(){return true}}catch(e){}"
+      + "['visibilitychange','webkitvisibilitychange','pagehide','freeze','blur'].forEach(function(t){"
+      + "[window,document].forEach(function(o){o.addEventListener(t,function(e){"
+      + "if(e.target===window||e.target===document)e.stopImmediatePropagation()},true)})});"
+      + "setInterval(function(){try{window._lact=Date.now();"
+      + "var b=document.querySelector('ytmusic-you-there-renderer button,yt-confirm-dialog-renderer #confirm-button button,"
+      + ".ytp-autonav-endscreen-upnext-cancel-button[aria-hidden=true]');"
+      + "var d=document.querySelector('ytmusic-you-there-renderer,yt-confirm-dialog-renderer');"
+      + "if(b&&d&&d.offsetParent!==null)b.click();}catch(e){}},15000);})()";
+  void keepPlaying() {
+    if (!destroyed && backgroundEnabled)
+      web.evaluateJavascript(KEEP_PLAYING_JS, null);
+  }
+  void holdLocks(boolean on) {
+    try {
+      if (on) {
+        if (!cpuLock.isHeld()) cpuLock.acquire(6 * 60 * 60 * 1000L);
+        if (netLock != null && !netLock.isHeld()) netLock.acquire();
+      } else {
+        if (cpuLock.isHeld()) cpuLock.release();
+        if (netLock != null && netLock.isHeld()) netLock.release();
+      }
+    } catch (RuntimeException ignored) {
+    }
+  }
   @SuppressLint("SetJavaScriptEnabled")
   BrowserSession(PlayerService s) {
     service = s;
     context = new MutableContextWrapper(s);
-    web = new WebView(context);
+    web = new WebView(context) {
+      // Sites (YouTube in particular) pause media when the page becomes hidden. The WebView
+      // lives in the playback service, so it always reports itself as visible to the page.
+      @Override
+      protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(backgroundEnabled ? View.VISIBLE : visibility);
+      }
+      @Override
+      protected void onVisibilityChanged(View changed, int visibility) {
+        super.onVisibilityChanged(changed, backgroundEnabled ? View.VISIBLE : visibility);
+      }
+    };
+    PowerManager pm = (PowerManager) s.getSystemService(Context.POWER_SERVICE);
+    cpuLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "retroplayer:web");
+    cpuLock.setReferenceCounted(false);
+    android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) s.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+    netLock = wm == null ? null : wm.createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "retroplayer:web");
+    if (netLock != null) netLock.setReferenceCounted(false);
     web.setBackgroundColor(Ui.BG);
     backgroundEnabled = s.getSharedPreferences("browser", 0).getBoolean("background", true);
     WebSettings settings = web.getSettings();
@@ -37,7 +86,8 @@ final class BrowserSession {
     settings.setAllowFileAccess(false);
     settings.setAllowContentAccess(false);
     settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-    settings.setMediaPlaybackRequiresUserGesture(true);
+    // Notification and headset controls must be able to resume media without a touch.
+    settings.setMediaPlaybackRequiresUserGesture(false);
     settings.setBuiltInZoomControls(true);
     settings.setDisplayZoomControls(false);
     settings.setSafeBrowsingEnabled(true);
@@ -47,14 +97,19 @@ final class BrowserSession {
         pageUrl = url;
         active = false;
         playing = false;
+        keepPlaying();
         if (host != null)
           host.pageChanged();
       }
       public void onPageFinished(WebView w, String url) {
         pageUrl = url;
+        keepPlaying();
         CookieManager.getInstance().flush();
         if (host != null)
           host.pageChanged();
+      }
+      public void onPageCommitVisible(WebView w, String url) {
+        keepPlaying();
       }
       public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) {
         Uri u = request.getUrl();
@@ -128,6 +183,10 @@ final class BrowserSession {
       ((ViewGroup) web.getParent()).removeView(web);
     host = null;
     context.setBaseContext(service);
+    // Detaching from the Activity window must not look like "page hidden" to the site.
+    web.dispatchWindowVisibilityChanged(backgroundEnabled ? View.VISIBLE : View.GONE);
+    web.onResume();
+    web.resumeTimers();
   }
   void playQueued(String url) {
     queueId = YouTubeLink.id(url);
@@ -173,8 +232,12 @@ final class BrowserSession {
     public void run() {
       if (destroyed)
         return;
+      keepPlaying();
       evaluateMedia(j -> {
-        if (destroyed || SystemClock.uptimeMillis() < ignoreUntil)
+        if (destroyed)
+          return;
+        holdLocks(j.optBoolean("playing") && backgroundEnabled);
+        if (SystemClock.uptimeMillis() < ignoreUntil)
           return;
         pageUrl = j.optString("url", pageUrl);
         pageTitle = j.optString("title", pageTitle);
@@ -213,6 +276,9 @@ final class BrowserSession {
       return;
     }
     web.onResume();
+    web.resumeTimers();
+    keepPlaying();
+    web.dispatchWindowVisibilityChanged(View.VISIBLE);
     if(host!=null&&host.roomMode)return;
     evaluateMedia(j -> {
       if (destroyed || handoffPending || SystemClock.uptimeMillis() < ignoreUntil
@@ -263,6 +329,7 @@ final class BrowserSession {
   void destroy() {
     pauseMedia();
     destroyed = true;
+    holdLocks(false);
     handler.removeCallbacksAndMessages(null);
     if (web.getParent() != null)
       ((ViewGroup) web.getParent()).removeView(web);

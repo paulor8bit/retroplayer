@@ -29,6 +29,9 @@ public class MainActivity extends Activity {
   SurfaceView video;
   SeekBar progress;
   Ui.SpriteView mascot;
+  Ui.SpectrumView spectrum;
+  TextView shuffleLed, repeatLed;
+  View powerLed;
   Ui.ProgressTrace trace;
   TextView playbackState, lyricLine, lyricNext, lyricStatus, captureLabel;
   Button captureButton, sourceButton;
@@ -109,18 +112,31 @@ public class MainActivity extends Activity {
     ImageView v = Ui.iconButton(this, kind, color, action);
     parent.addView(v, new LinearLayout.LayoutParams(dp(size), dp(size)));
   }
+  ImageView deckKey(LinearLayout parent, String kind, int color, Runnable action, String label, float weight) {
+    ImageView v = Ui.icon(this, kind, color, 22);
+    v.setBackground(Ui.ripple(this, Ui.RAISED, 10));
+    v.setOnClickListener(w -> action.run());
+    v.setContentDescription(label);
+    v.setElevation(dp(2));
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(52), weight);
+    p.setMargins(dp(3), 0, dp(3), 0);
+    parent.addView(v, p);
+    return v;
+  }
   void build() {
     shell = vertical();
     shell.setBackgroundColor(bg);
     setContentView(shell);
     LinearLayout header = row();
-    header.setBackgroundColor(bg);
-    header.setPadding(dp(16), dp(8), dp(12), dp(8));
+    header.setBackground(Ui.shape(this, Ui.PANEL, 16));
+    header.setPadding(dp(14), dp(6), dp(8), dp(6));
     ImageView mark = Ui.icon(this, "headphones", lime, 25);
     header.addView(mark, new LinearLayout.LayoutParams(dp(38), dp(48)));
     LinearLayout heading = vertical();
-    TextView brand = text("RetroPlayer", 25, Ui.TEXT);
-    brand.setTypeface(Ui.display(this));
+    TextView brand = text("RETROPLAYER", 26, Ui.TEXT);
+    brand.setTypeface(Ui.display(this), Typeface.BOLD);
+    brand.setLetterSpacing(.12f);
+    brand.setShadowLayer(dp(2), 0, dp(1), 0xff000000);
     brand.setSingleLine(true);
     heading.addView(brand);
     headerSubtitle = Ui.label(this, "Música fica melhor com companhia");
@@ -173,7 +189,7 @@ public class MainActivity extends Activity {
     mini.setOnClickListener(v -> {if(service!=null&&service.browser!=null&&!service.browser.guestUrl.isEmpty())openBrowser();else switchTab(0);});
     LinearLayout nav = row();
     nav.setPadding(dp(8), dp(2), dp(8), dp(4));
-    nav.setBackgroundColor(bg);
+    nav.setBackground(Ui.shape(this, Ui.PANEL, 0));
     String[] names = {"Player", "Biblioteca", "Sala", "Explorar"},
              icons = {"headphones", "library", "room", "web"};
     for (int i = 0; i < 4; i++) {
@@ -183,36 +199,108 @@ public class MainActivity extends Activity {
       item.setBackground(Ui.ripple(this, Color.TRANSPARENT, 16));
       ImageView image = Ui.icon(this, icons[i], muted, 21);
       item.addView(image, new LinearLayout.LayoutParams(dp(38), dp(34)));
-      TextView label = text(names[i], 11, muted);
+      TextView label = text(names[i].toUpperCase(Locale.ROOT), 10, muted);
+      label.setLetterSpacing(.1f);
       item.addView(label);
       item.setOnClickListener(v -> switchTab(n));
       item.setContentDescription(names[i]);
       navItems.add(item);
-      nav.addView(item, new LinearLayout.LayoutParams(0, dp(60), 1));
+      LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(0, dp(56), 1);
+      ip.setMargins(dp(3), dp(3), dp(3), dp(3));
+      nav.addView(item, ip);
     }
     shell.addView(nav);
     switchTab(0);
   }
   void buildPlayer() {
     root = padded();
-    LinearLayout heading = row();
-    heading.addView(Ui.label(this, "TOCANDO AGORA"), new LinearLayout.LayoutParams(0,-2,1));
-    meta = text("Sua biblioteca", 12, muted); heading.addView(meta); root.addView(heading);
-    gap(root, 18);
+    // ---- Deck face plate -------------------------------------------------------------
+    LinearLayout deck = vertical();
+    deck.setPadding(dp(12), dp(10), dp(12), dp(14));
+    deck.setBackground(Ui.shape(this, Ui.RAISED, 18));
+    deck.setElevation(dp(6));
+    LinearLayout plate = row();
+    TextView model = text("RP-2000  STEREO CASSETTE \u00B7 CD \u00B7 NET", 10, muted);
+    model.setTypeface(Ui.mono(this)); model.setLetterSpacing(.12f);
+    plate.addView(model, new LinearLayout.LayoutParams(0, -2, 1));
+    powerLed = new View(this);
+    GradientDrawable led = new GradientDrawable(); led.setShape(GradientDrawable.OVAL); led.setColor(Ui.LED);
+    powerLed.setBackground(led);
+    plate.addView(powerLed, new LinearLayout.LayoutParams(dp(8), dp(8)));
+    TextView power = text(" POWER", 9, muted); power.setTypeface(Ui.mono(this)); plate.addView(power);
+    deck.addView(plate);
+    gap(deck, 8);
+    // ---- VFD display -----------------------------------------------------------------
+    LinearLayout screen = vertical();
+    screen.setBackground(Ui.lcd(this));
+    screen.setPadding(dp(12), dp(9), dp(12), dp(10));
+    LinearLayout flags = row();
+    playbackState = Ui.lcdText(this, "\u25A0 STOP", 11);
+    flags.addView(playbackState, new LinearLayout.LayoutParams(0, -2, 1));
+    meta = Ui.indicator(this, "BIBLIOTECA"); flags.addView(meta);
+    shuffleLed = Ui.indicator(this, "  SHUF"); flags.addView(shuffleLed);
+    repeatLed = Ui.indicator(this, "  REP"); flags.addView(repeatLed);
+    screen.addView(flags);
+    gap(screen, 4);
+    LinearLayout readout = row();
     artwork = new ImageView(this);
     artwork.setImageResource(R.drawable.album_art);
     artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
-    artwork.setBackground(Ui.shape(this, panel, 24)); artwork.setClipToOutline(true);
-    int coverSize = Math.min(dp(360), getResources().getDisplayMetrics().widthPixels - dp(48));
-    LinearLayout.LayoutParams art = new LinearLayout.LayoutParams(coverSize,coverSize); art.gravity=Gravity.CENTER_HORIZONTAL;
-    root.addView(artwork,art);
-    gap(root, 22);
-    title = text("Encontre seu próximo play", 27, Ui.TEXT);
-    title.setMaxLines(2); title.setEllipsize(TextUtils.TruncateAt.END); root.addView(title);
-    gap(root, 7);
-    artist = text("Sua biblioteca, suas descobertas, sua companhia.", 14, muted); root.addView(artist);
-    gap(root, 16);
-    artFrame = new FrameLayout(this); artFrame.setBackground(Ui.shape(this,panel,16)); artFrame.setClipToOutline(true);
+    artwork.setBackground(Ui.shape(this, Ui.LCD_BG, 8)); artwork.setClipToOutline(true);
+    artwork.setAlpha(.92f);
+    readout.addView(artwork, new LinearLayout.LayoutParams(dp(74), dp(74)));
+    LinearLayout clockBox = vertical();
+    clockBox.setPadding(dp(12), 0, dp(6), 0);
+    elapsed = Ui.lcdText(this, "00:00", 44);
+    elapsed.setIncludeFontPadding(false);
+    clockBox.addView(elapsed);
+    total = Ui.lcdText(this, "/ 00:00", 12); total.setTextColor(0xff3fae7a);
+    clockBox.addView(total);
+    readout.addView(clockBox, new LinearLayout.LayoutParams(-2, -2));
+    spectrum = new Ui.SpectrumView(this);
+    readout.addView(spectrum, new LinearLayout.LayoutParams(0, dp(64), 1));
+    screen.addView(readout);
+    gap(screen, 8);
+    title = Ui.lcdText(this, "INSIRA UMA FITA \u2022 ESCOLHA SUA MUSICA", 17);
+    title.setSingleLine(true); title.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+    title.setMarqueeRepeatLimit(-1); title.setHorizontallyScrolling(true); title.setSelected(true);
+    title.setTypeface(Ui.mono(this));
+    screen.addView(title, new LinearLayout.LayoutParams(-1, -2));
+    artist = Ui.lcdText(this, "Sua biblioteca, suas descobertas, sua companhia.", 11);
+    artist.setTextColor(0xff3fae7a); artist.setSingleLine(true); artist.setEllipsize(TextUtils.TruncateAt.END);
+    screen.addView(artist);
+    deck.addView(screen);
+    gap(deck, 10);
+    // ---- Tape counter / seek groove --------------------------------------------------
+    progress=new SeekBar(this);progress.setPadding(dp(10),0,dp(10),0);
+    GradientDrawable groove = new GradientDrawable(); groove.setColor(0xff0a0a0b); groove.setCornerRadius(dp(3));
+    GradientDrawable fill = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xffb36b10, Ui.ORANGE}); fill.setCornerRadius(dp(3));
+    LayerDrawable track = new LayerDrawable(new Drawable[]{groove, new ClipDrawable(fill, Gravity.START, ClipDrawable.HORIZONTAL)});
+    track.setId(0, android.R.id.background); track.setId(1, android.R.id.progress);
+    progress.setProgressDrawable(track);
+    GradientDrawable knob = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xffe9e6df, 0xff8d8a84});
+    knob.setSize(dp(14), dp(24)); knob.setCornerRadius(dp(3)); knob.setStroke(dp(1), 0xff2a2a2a);
+    progress.setThumb(knob);
+    progress.setMaxHeight(dp(6)); progress.setMinHeight(dp(6));
+    progress.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+      public void onProgressChanged(SeekBar b,int n,boolean user){if(user)elapsed.setText(clock(n/1000));}
+      public void onStartTrackingTouch(SeekBar b){dragging=true;}
+      public void onStopTrackingTouch(SeekBar b){dragging=false;if(service!=null)service.controlSeek(b.getProgress());}
+    });
+    deck.addView(progress,new LinearLayout.LayoutParams(-1,dp(34)));
+    gap(deck, 6);
+    // ---- Piano-key transport ---------------------------------------------------------
+    LinearLayout controls=row();controls.setGravity(Gravity.CENTER);
+    shuffle=deckKey(controls,"shuffle",Ui.TEXT,()->{if(service!=null){service.shuffle=!service.shuffle;updateModeIcons();}},"Alternar reprodução aleatória",.8f);
+    deckKey(controls,"previous",Ui.TEXT,()->{if(service!=null)service.next(-1);},"Faixa anterior",1);
+    play=deckKey(controls,"play",0xff1a1206,()->{if(service!=null)service.controlToggle();},"Reproduzir, pausar ou parar transmissão",1.35f);
+    play.setBackground(Ui.ripple(this,Ui.ORANGE,10));
+    deckKey(controls,"next",Ui.TEXT,()->{if(service!=null)service.next(1);},"Próxima faixa",1);
+    repeat=deckKey(controls,"repeat",Ui.TEXT,()->{if(service!=null){service.repeat=!service.repeat;updateModeIcons();}},"Alternar repetição",.8f);
+    deck.addView(controls, new LinearLayout.LayoutParams(-1, dp(58)));
+    root.addView(deck);
+    gap(root, 14);
+    artFrame = new FrameLayout(this); artFrame.setBackground(Ui.lcd(this)); artFrame.setClipToOutline(true);
     video = new SurfaceView(this); video.setVisibility(View.GONE);
     artFrame.addView(video,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
     video.getHolder().addCallback(new SurfaceHolder.Callback(){
@@ -221,29 +309,6 @@ public class MainActivity extends Activity {
       public void surfaceDestroyed(SurfaceHolder h){if(service!=null)service.attach(null);}
     });
     artFrame.setVisibility(View.GONE);root.addView(artFrame,new LinearLayout.LayoutParams(-1,dp(210)));
-    playbackState = text("Tudo pronto para ouvir",12,muted);root.addView(playbackState);
-    progress=new SeekBar(this);progress.setPadding(0,0,0,0);
-    progress.setProgressTintList(android.content.res.ColorStateList.valueOf(lime));
-    progress.setThumbTintList(android.content.res.ColorStateList.valueOf(lime));
-    progress.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-      public void onProgressChanged(SeekBar b,int n,boolean user){if(user)elapsed.setText(clock(n/1000));}
-      public void onStartTrackingTouch(SeekBar b){dragging=true;}
-      public void onStopTrackingTouch(SeekBar b){dragging=false;if(service!=null)service.controlSeek(b.getProgress());}
-    });
-    root.addView(progress,new LinearLayout.LayoutParams(-1,dp(32)));
-    LinearLayout times=row();elapsed=text("0:00",12,muted);total=text("0:00",12,muted);
-    times.addView(elapsed,new LinearLayout.LayoutParams(0,-2,1));times.addView(total);root.addView(times);
-    gap(root,12);
-    LinearLayout controls=row();controls.setGravity(Gravity.CENTER);
-    shuffle=Ui.iconButton(this,"shuffle",muted,()->{if(service!=null){service.shuffle=!service.shuffle;updateModeIcons();}});
-    shuffle.setContentDescription("Alternar reprodução aleatória");controls.addView(shuffle,new LinearLayout.LayoutParams(0,dp(48),1));
-    icon(controls,"previous",Ui.TEXT,()->{if(service!=null)service.next(-1);},52);
-    play=Ui.iconButton(this,"play",bg,()->{if(service!=null)service.controlToggle();});
-    play.setContentDescription("Reproduzir, pausar ou parar transmissão");play.setBackground(Ui.ripple(this,lime,40));
-    play.setPadding(dp(21),dp(21),dp(21),dp(21));controls.addView(play,new LinearLayout.LayoutParams(dp(72),dp(72)));
-    icon(controls,"next",Ui.TEXT,()->{if(service!=null)service.next(1);},52);
-    repeat=Ui.iconButton(this,"repeat",muted,()->{if(service!=null){service.repeat=!service.repeat;updateModeIcons();}});
-    repeat.setContentDescription("Alternar repetição");controls.addView(repeat,new LinearLayout.LayoutParams(0,dp(48),1));root.addView(controls);
     gap(root,20);
     LinearLayout actions=row();weight(actions,button("Adicionar música",false,this::addMenu));weight(actions,button("Ouvir junto",true,()->switchTab(2)));root.addView(actions);
     gap(root,10);sourceButton=button("Abrir YouTube Music",false,this::currentMusic);root.addView(sourceButton);
@@ -520,6 +585,7 @@ public class MainActivity extends Activity {
       ((ImageView) item.getChildAt(0))
           .setImageDrawable(new Ui.Glyph(icons[i], i == n ? lime : muted));
       ((TextView) item.getChildAt(1)).setTextColor(i == n ? lime : muted);
+      item.setBackground(i == n ? Ui.shape(this, Ui.LCD_BG, 12) : Ui.ripple(this, Color.TRANSPARENT, 16));
     }
     if (n == 1)
       filterQueue();
@@ -529,6 +595,8 @@ public class MainActivity extends Activity {
       return;
     shuffle.setImageDrawable(new Ui.Glyph("shuffle", service.shuffle ? lime : muted));
     repeat.setImageDrawable(new Ui.Glyph("repeat", service.repeat ? lime : muted));
+    Ui.setLit(shuffleLed, service.shuffle);
+    Ui.setLit(repeatLed, service.repeat);
   }
   void addMenu() {
     new AlertDialog.Builder(this)
@@ -549,15 +617,16 @@ public class MainActivity extends Activity {
     new AlertDialog.Builder(this)
         .setTitle("RetroPlayer")
         .setItems(new String[] {"Adicionar mídia", "Equalizador", "Navegador e favoritos",
-                      "Limpar lista de reprodução", "Sobre o RetroPlayer"},
+                      "Limpar lista de reprodução", "Tocar com a tela apagada", "Sobre o RetroPlayer"},
             (d, n) -> {
               if (n == 0) { addMenu(); }
               if (n == 1) { equalizer(); }
               if (n == 2) { openBrowser(); }
               if (n == 3) { clearQueue(); }
-              if (n == 4)
+              if (n == 4) { allowBackground(true); }
+              if (n == 5)
                 new AlertDialog.Builder(this)
-                    .setTitle("RetroPlayer 2.0")
+                    .setTitle("RetroPlayer 2.1")
                     .setMessage(
                         "Música, vídeo e companhia.\n\nPlayer nativo para Android com pastas, "
                         + "favoritos, áudio em segundo plano, salas por link e chat.\n\nA "
@@ -566,6 +635,24 @@ public class MainActivity extends Activity {
                     .show();
             })
         .show();
+  }
+  /** Asks Android to exempt the player from battery optimisation so web audio survives screen-off. */
+  void allowBackground(boolean explicit) {
+    PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+    if (pm.isIgnoringBatteryOptimizations(getPackageName())) {
+      if (explicit) toast("Tudo certo: o RetroPlayer já pode tocar com a tela apagada.");
+      return;
+    }
+    SharedPreferences prefs = getPreferences(0);
+    if (!explicit && prefs.getBoolean("askedBattery", false)) return;
+    prefs.edit().putBoolean("askedBattery", true).apply();
+    try {
+      startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+          Uri.parse("package:" + getPackageName())));
+    } catch (Exception e) {
+      try { startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
+      catch (Exception ignored) { toast("Abra Configurações > Bateria e libere o RetroPlayer."); }
+    }
   }
   void pick(boolean multiple) {
     Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -656,6 +743,7 @@ public class MainActivity extends Activity {
     else music("https://music.youtube.com/");
   }
   void music(String url) {
+    allowBackground(false);
     startActivity(new Intent(this, BrowserActivity.class).putExtra("url", url));
   }
   void searchMusic() {
@@ -961,7 +1049,8 @@ public class MainActivity extends Activity {
           boolean has = service.index >= 0;
           String name = has ? service.tracks.get(service.index).name : "Encontre seu próximo play";
           boolean live=s.optBoolean("live");
-          title.setText(live?"Som do dispositivo":webSource ? service.browser.pageTitle : name);
+          String shown = live?"Som do dispositivo":webSource ? service.browser.pageTitle : name;
+          if (!shown.contentEquals(title.getText())) { title.setText(shown); title.setSelected(true); }
           artist.setText(has ? ("https".equals(service.tracks.get(service.index).uri.getScheme())
                                        ? "Streaming da internet"
                                        : "Sua biblioteca • " + (service.index + 1) + " de "
@@ -986,17 +1075,19 @@ public class MainActivity extends Activity {
             progress.setProgress(pos);
           }
           if(trace!=null)trace.update(duration > 0 ? (float) pos / duration : 0);
-          playbackState.setText(live?"Transmissão ao vivo • toque em pausar para encerrar":playing?"Reproduzindo":has?"Pausado":"Adicione uma música para começar");
+          playbackState.setText(live?"\u25CF AO VIVO  \u2022 pause encerra":playing?"\u25B6 PLAY":has?"\u2759\u2759 PAUSE":"\u25A0 STOP");
+          spectrum.setPlaying(playing);
           progress.setEnabled(!live&&duration > 0 && (service.ready || webSource));
-          total.setText(duration > 0 ? clock(duration / 1000) : live ? "AO VIVO" : has ? "AO VIVO" : "0:00");
-          play.setImageDrawable(new Ui.Glyph(playing ? "pause" : "play", bg));
+          total.setText("/ " + (duration > 0 ? clock(duration / 1000) : live || has ? "AO VIVO" : "00:00")
+              + (has && !live && !webSource ? "   TRK " + String.format(Locale.US, "%02d/%02d", service.index + 1, service.tracks.size()) : ""));
+          play.setImageDrawable(new Ui.Glyph(playing ? "pause" : "play", 0xff1a1206));
           boolean isVideo = !live && !webSource && has && !service.tracks.get(service.index).mime.equals("video/youtube")
               && (service.tracks.get(service.index).mime.startsWith("video/")
                   || (service.ready && service.player.getVideoHeight() > 0));
           video.setVisibility(isVideo ? View.VISIBLE : View.GONE);
           artwork.setVisibility(View.VISIBLE);
           artFrame.setVisibility(isVideo ? View.VISIBLE : View.GONE);
-          meta.setText(live?"AO VIVO":webSource?"YouTube Music":isVideo?"Vídeo":"Sua biblioteca");
+          meta.setText(live?"LIVE":webSource?"NET":isVideo?"VIDEO":"TAPE");Ui.setLit(meta,has||live||webSource);
           if (isVideo && service.ready) {
             int vw = service.player.getVideoWidth(), vh = service.player.getVideoHeight();
             if (vw > 0 && vh > 0) {

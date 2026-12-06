@@ -7,23 +7,89 @@ import android.view.*;
 import android.widget.*;
 
 final class Ui {
-  static final int BG = 0xff0b111b, PANEL = 0xff141e2c, RAISED = 0xff1e2b3d, LINE = 0xff29384e,
-                   TEXT = 0xfff2f5fb, MUTED = 0xff9aa9bd, LIME = 0xff8cbcff, ORANGE = 0xff8cbcff;
+  // "Hi-fi deck" palette: gunmetal body, brushed panels, VFD display and amber keys.
+  static final int BG = 0xff121214, PANEL = 0xff202024, RAISED = 0xff2c2c31, LINE = 0xff3a3a41,
+                   TEXT = 0xffece7dc, MUTED = 0xff958f84, LIME = 0xffffa62b, ORANGE = 0xffffa62b,
+                   LCD_BG = 0xff07130e, LCD = 0xff5cf2a6, LCD_DIM = 0xff1f4a36, LED = 0xffff4b3a;
   static Typeface monoFont, displayFont;
-  static Typeface mono(Context c) { return Typeface.create("sans-serif",Typeface.NORMAL); }
-  static Typeface display(Context c) { return Typeface.create("sans-serif-medium",Typeface.NORMAL); }
+  static Typeface mono(Context c) {
+    if (monoFont == null)
+      try { monoFont = Typeface.createFromAsset(c.getAssets(), "theme/mono.ttf"); }
+      catch (Exception e) { monoFont = Typeface.MONOSPACE; }
+    return monoFont;
+  }
+  static Typeface display(Context c) {
+    if (displayFont == null)
+      try { displayFont = Typeface.createFromAsset(c.getAssets(), "theme/display.ttf"); }
+      catch (Exception e) { displayFont = Typeface.DEFAULT_BOLD; }
+    return displayFont;
+  }
   static int dp(Context c, float n) {
     return (int) (n * c.getResources().getDisplayMetrics().density + .5f);
   }
+  static int shade(int color, float f) {
+    int r = Math.min(255, (int) (Color.red(color) * f)), g = Math.min(255, (int) (Color.green(color) * f)),
+        b = Math.min(255, (int) (Color.blue(color) * f));
+    return Color.argb(Color.alpha(color), r, g, b);
+  }
+  /** Brushed-metal panel with a hairline bevel, like the face plate of an old stereo. */
   static GradientDrawable shape(Context c, int color, int radius) {
     GradientDrawable d = new GradientDrawable();
-    d.setColor(color);
-    d.setCornerRadius(dp(c, Math.max(12, radius)));
+    if (color == Color.TRANSPARENT || color == BG) d.setColor(color);
+    else {
+      d.setOrientation(GradientDrawable.Orientation.TOP_BOTTOM);
+      d.setColors(new int[] {shade(color, 1.22f), color, shade(color, .82f)});
+      d.setStroke(dp(c, 1), shade(color, .55f));
+    }
+    d.setCornerRadius(dp(c, Math.max(4, radius * .45f)));
     return d;
   }
+  /** Raised hardware key: light top edge, darker base, inverted when pressed. */
+  static Drawable key(Context c, int color, int radius) {
+    float r = dp(c, Math.max(4, radius * .45f));
+    GradientDrawable up = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+        new int[] {shade(color, 1.35f), color, shade(color, .7f)});
+    up.setCornerRadius(r);
+    up.setStroke(dp(c, 1), shade(color, .45f));
+    GradientDrawable down = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+        new int[] {shade(color, .65f), shade(color, .85f), color});
+    down.setCornerRadius(r);
+    down.setStroke(dp(c, 1), shade(color, .4f));
+    GradientDrawable shine = new GradientDrawable();
+    shine.setColor(Color.TRANSPARENT);
+    shine.setCornerRadius(r);
+    shine.setStroke(dp(c, 1), 0x30ffffff);
+    LayerDrawable raised = new LayerDrawable(new Drawable[] {up, shine});
+    int inset = dp(c, 1);
+    raised.setLayerInset(1, inset, inset, inset, inset * 3);
+    StateListDrawable s = new StateListDrawable();
+    s.addState(new int[] {android.R.attr.state_pressed}, down);
+    s.addState(new int[] {}, raised);
+    return s;
+  }
+  /** The glass of a vacuum-fluorescent display. */
+  static Drawable lcd(Context c) {
+    GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+        new int[] {0xff0b1c15, LCD_BG, 0xff040a07});
+    g.setCornerRadius(dp(c, 6));
+    g.setStroke(dp(c, 2), 0xff000000);
+    return g;
+  }
+  static TextView lcdText(Context c, String s, int size) {
+    TextView t = new TextView(c);
+    t.setText(s);
+    t.setTextSize(size);
+    t.setTextColor(LCD);
+    t.setTypeface(mono(c));
+    t.setShadowLayer(dp(c, 6), 0, 0, 0xaa2cff8f);
+    return t;
+  }
   static android.graphics.drawable.Drawable ripple(Context c, int color, int radius) {
+    if (color == Color.TRANSPARENT)
+      return new RippleDrawable(android.content.res.ColorStateList.valueOf(0x33ffa62b),
+          null, shape(c, Color.WHITE, radius));
     return new RippleDrawable(
-        android.content.res.ColorStateList.valueOf(0x33ffffff), shape(c, color, radius), null);
+        android.content.res.ColorStateList.valueOf(0x22ffffff), key(c, color, radius), null);
   }
   static TextView text(Context c, String s, int size, int color) {
     TextView t = new TextView(c);
@@ -35,8 +101,8 @@ final class Ui {
     return t;
   }
   static TextView label(Context c, String s) {
-    TextView t = text(c, s, 11, MUTED);
-    t.setLetterSpacing(.08f);
+    TextView t = text(c, "\u25AE " + s, 11, LIME);
+    t.setLetterSpacing(.14f);
     t.setTypeface(mono(c));
     return t;
   }
@@ -55,19 +121,66 @@ final class Ui {
   }
   static Button button(Context c, String s, boolean primary, Runnable action) {
     Button b = new Button(c);
-    b.setAllCaps(false);
+    b.setAllCaps(true);
     b.setText(s);
-    b.setTextSize(14);
-    b.setTypeface(display(c));
-    b.setLetterSpacing(0);
-    b.setTextColor(primary ? BG : TEXT);
-    b.setBackground(ripple(c, primary ? ORANGE : PANEL, 14));
+    b.setTextSize(13);
+    b.setTypeface(display(c), Typeface.BOLD);
+    b.setLetterSpacing(.08f);
+    b.setTextColor(primary ? 0xff1a1206 : TEXT);
+    b.setBackground(ripple(c, primary ? ORANGE : RAISED, 10));
     b.setMinHeight(dp(c, 48));
     b.setMinimumHeight(dp(c, 48));
     b.setPadding(dp(c, 14), 0, dp(c, 14), 0);
     b.setStateListAnimator(null);
     b.setOnClickListener(v -> action.run());
     return b;
+  }
+  /** Decorative spectrum analyser in the style of classic desktop and hi-fi players. */
+  static final class SpectrumView extends View {
+    final Paint p = new Paint(3);
+    final float[] level = new float[18], peak = new float[18];
+    final java.util.Random random = new java.util.Random();
+    boolean playing;
+    SpectrumView(Context c) {
+      super(c);
+      setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
+    void setPlaying(boolean on) {
+      if (on != playing) { playing = on; invalidate(); }
+    }
+    @Override
+    protected void onDraw(Canvas c) {
+      int n = level.length;
+      float w = getWidth(), h = getHeight(), cell = dp(getContext(), 3), gapY = dp(getContext(), 1.5f);
+      float bw = w / n;
+      int rows = (int) (h / (cell + gapY));
+      for (int i = 0; i < n; i++) {
+        float target = playing ? (float) Math.pow(random.nextFloat(), 1.4) * (1f - Math.abs(i - n * .3f) / (n * 1.3f)) + .08f : 0;
+        level[i] += (target - level[i]) * (playing ? .55f : .25f);
+        peak[i] = Math.max(level[i], peak[i] - .03f);
+        int lit = Math.round(level[i] * rows), pk = Math.round(peak[i] * rows);
+        for (int r = 0; r < rows; r++) {
+          float y = h - (r + 1) * (cell + gapY);
+          boolean on = r < lit;
+          p.setColor(on ? (r > rows * .8f ? LIME : LCD) : LCD_DIM);
+          if (r == pk && pk > 0 && !on) p.setColor(LCD);
+          c.drawRect(i * bw + 1, y, (i + 1) * bw - dp(getContext(), 2), y + cell, p);
+        }
+      }
+      if (isShown() && (playing || peak[0] > 0 || level[n / 2] > .01f))
+        postInvalidateDelayed(70);
+    }
+  }
+  /** Small LED-style indicator with a caption (SHUF, REP, STEREO...). */
+  static TextView indicator(Context c, String s) {
+    TextView t = lcdText(c, s, 10);
+    t.setLetterSpacing(.1f);
+    setLit(t, false);
+    return t;
+  }
+  static void setLit(TextView t, boolean on) {
+    t.setTextColor(on ? LCD : LCD_DIM);
+    t.setShadowLayer(on ? dp(t.getContext(), 6) : 0, 0, 0, on ? 0xaa2cff8f : 0);
   }
   static ImageView icon(Context c, String kind, int color, int size) {
     ImageView v = new ImageView(c);

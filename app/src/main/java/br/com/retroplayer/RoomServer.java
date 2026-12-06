@@ -57,7 +57,7 @@ public class RoomServer {
     throw new IOException("Header too large");
   }
   void handle(Socket sock) {
-    try (sock) {
+    try (Socket closing = sock) {
       sock.setSoTimeout(15000);
       InputStream in = new BufferedInputStream(sock.getInputStream());
       OutputStream out = new BufferedOutputStream(sock.getOutputStream());
