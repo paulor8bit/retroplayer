@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class FolderImporter {
   static MediaFiles.Result scan(
       ContentResolver resolver, Uri tree, AtomicBoolean cancel, MediaFiles.Progress progress) {
-    return MediaFiles.scan(id -> {
+    return MediaFiles.scan(new MediaFiles.Tree() { public List<MediaFiles.Entry> children(String id) throws Exception {
       List<MediaFiles.Entry> rows = new ArrayList<>();
       Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, id);
       String[] columns = {DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -29,6 +29,6 @@ final class FolderImporter {
         }
       }
       return rows;
-    }, DocumentsContract.getTreeDocumentId(tree), cancel, progress);
+    }}, DocumentsContract.getTreeDocumentId(tree), cancel, progress);
   }
 }

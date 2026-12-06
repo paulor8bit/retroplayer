@@ -38,7 +38,7 @@ final class Lyrics {
       String body = row.trim().substring(end).replaceAll("<\\d{1,3}:\\d{1,2}(?:[.:]\\d{1,3})?>", "").trim();
       for (long t : times) parsed.add(new Line(t, body));
     }
-    parsed.sort(Comparator.comparingLong(l -> l.time));
+    parsed.sort(new Comparator<Line>() { public int compare(Line a, Line b) { return Long.compare(a.time, b.time); } });
     lines = Collections.unmodifiableList(parsed);
     plain = parsed.isEmpty() ? source.trim() : "";
   }

@@ -50,13 +50,13 @@ public class BrowserActivity extends Activity {
     setContentView(root);
     LinearLayout header = Ui.row(this);
     header.setPadding(dp(4), dp(6), dp(8), dp(6));
-    ImageView close = Ui.iconButton(this, "back", Ui.TEXT, this::finish);
+    ImageView close = Ui.iconButton(this, "back", Ui.TEXT, new java.lang.Runnable() { public void run() { BrowserActivity.this.finish(); } });
     close.setContentDescription("Voltar ao RetroPlayer");
     header.addView(close, new LinearLayout.LayoutParams(dp(44), dp(44)));
     TextView title = Ui.text(this, roomMode?"Sala compartilhada":"Explorar", 21, Ui.TEXT);
     title.setTypeface(Ui.display(this));
     header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-    ImageView bookmarks = Ui.iconButton(this, "library", Ui.LIME, this::favorites);
+    ImageView bookmarks = Ui.iconButton(this, "library", Ui.LIME, new java.lang.Runnable() { public void run() { BrowserActivity.this.favorites(); } });
     bookmarks.setContentDescription("Sites favoritos");
     header.addView(bookmarks, new LinearLayout.LayoutParams(dp(48), dp(48)));
     if(roomMode)bookmarks.setVisibility(View.GONE);
@@ -81,12 +81,12 @@ public class BrowserActivity extends Activity {
         android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_URI);
     address.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
     address.setSelectAllOnFocus(true);
-    address.setOnEditorActionListener((v, a, e) -> {
+    address.setOnEditorActionListener(new android.widget.TextView.OnEditorActionListener() { public boolean onEditorAction(android.widget.TextView v, int a, android.view.KeyEvent e) {
       navigate();
       return true;
-    });
+    } });
     bar.addView(address, new LinearLayout.LayoutParams(0, -1, 1));
-    ImageView go = Ui.iconButton(this, "forward", Ui.LIME, this::navigate);
+    ImageView go = Ui.iconButton(this, "forward", Ui.LIME, new java.lang.Runnable() { public void run() { BrowserActivity.this.navigate(); } });
     go.setContentDescription("Abrir endereço");
     bar.addView(go, new LinearLayout.LayoutParams(dp(44), dp(44)));
     progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -112,20 +112,20 @@ public class BrowserActivity extends Activity {
     LinearLayout tools = Ui.row(this);
     tools.setBackgroundColor(Ui.PANEL);
     Object[][] entries = {
-        {"back", "Voltar", (Runnable) () -> {if (web.canGoBack()){home.setVisibility(View.GONE);
+        {"back", "Voltar", (Runnable) new java.lang.Runnable() { public void run() {if (web.canGoBack()){home.setVisibility(View.GONE);
     web.goBack();
   }
   else showHome();
+} }
 }
-}
-, {"forward", "Avançar", (Runnable) () -> {if (web.canGoForward()){home.setVisibility(View.GONE);
+, {"forward", "Avançar", (Runnable) new java.lang.Runnable() { public void run() {if (web.canGoForward()){home.setVisibility(View.GONE);
 web.goForward();
 }
+} }
 }
-}
-, {"star", "Salvar site nos favoritos", (Runnable) this::saveFavorite},
-    {"headphones", "Ouvir no player", (Runnable) () -> direct(address.getText().toString())}, {
-  "more", "Opções do navegador", (Runnable) this::options
+, {"star", "Salvar site nos favoritos", (Runnable) new java.lang.Runnable() { public void run() { BrowserActivity.this.saveFavorite(); } }},
+    {"headphones", "Ouvir no player", (Runnable) new java.lang.Runnable() { public void run() { direct(address.getText().toString()); } }}, {
+  "more", "Opções do navegador", (Runnable) new java.lang.Runnable() { public void run() { BrowserActivity.this.options(); } }
 }
 }
 ;
@@ -165,11 +165,11 @@ void renderHome() {
   intro.setLineSpacing(dp(4), 1);
   content.addView(intro);
   Ui.gap(this, content, 24);
-  content.addView(Ui.button(this, "Pesquisar na internet", true, () -> {
+  content.addView(Ui.button(this, "Pesquisar na internet", true, new java.lang.Runnable() { public void run() {
     address.requestFocus();
     ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
         .showSoftInput(address, InputMethodManager.SHOW_IMPLICIT);
-  }));
+  } }));
   Ui.gap(this, content, 26);
   content.addView(Ui.label(this, "SEUS FAVORITOS"));
   Ui.gap(this, content, 12);
@@ -180,11 +180,11 @@ void renderHome() {
   } else
     for (BookmarkStore.Bookmark b : favorites) {
       LinearLayout r = favoriteRow(b);
-      r.setOnClickListener(v -> open(b.url));
-      r.setOnLongClickListener(v -> {
+      r.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v) { open(b.url); } });
+      r.setOnLongClickListener(new android.view.View.OnLongClickListener() { public boolean onLongClick(android.view.View v) {
         removeFavorite(b);
         return true;
-      });
+      } });
       content.addView(r);
     }
   Ui.gap(this, content, 22);
@@ -277,13 +277,13 @@ void saveFavorite() {
       .setView(name)
       .setNegativeButton("Cancelar", null)
       .setPositiveButton("Salvar",
-          (d, w) -> {
+          new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {
             List<BookmarkStore.Bookmark> list = bookmarks();
             BookmarkStore.save(list, name.getText().toString().trim(), url);
             persist(list);
             pageChanged();
             toast("Site salvo nos favoritos.");
-          })
+          } })
       .show();
 }
 void removeFavorite(BookmarkStore.Bookmark bookmark) {
@@ -292,13 +292,13 @@ void removeFavorite(BookmarkStore.Bookmark bookmark) {
       .setMessage(bookmark.title)
       .setNegativeButton("Cancelar", null)
       .setPositiveButton("Remover",
-          (d, w) -> {
+          new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {
             List<BookmarkStore.Bookmark> list = bookmarks();
-            list.removeIf(b -> b.url.equals(bookmark.url));
+            list.removeIf(new java.util.function.Predicate<BookmarkStore.Bookmark>() { public boolean test(BookmarkStore.Bookmark b) { return b.url.equals(bookmark.url); } });
             persist(list);
             renderHome();
             pageChanged();
-          })
+          } })
       .show();
 }
 void favorites() {
@@ -328,15 +328,15 @@ void favorites() {
                            .setView(view)
                            .setNegativeButton("Fechar", null)
                            .create();
-  view.setOnItemClickListener((p, v, n, id) -> {
+  view.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() { public void onItemClick(android.widget.AdapterView<?> p, android.view.View v, int n, long id) {
     open(list.get(n).url);
     dialog.dismiss();
-  });
-  view.setOnItemLongClickListener((p, v, n, id) -> {
+  } });
+  view.setOnItemLongClickListener(new android.widget.AdapterView.OnItemLongClickListener() { public boolean onItemLongClick(android.widget.AdapterView<?> p, android.view.View v, int n, long id) {
     dialog.dismiss();
     removeFavorite(list.get(n));
     return true;
-  });
+  } });
   dialog.show();
 }
 void options() {
@@ -347,7 +347,7 @@ void options() {
                     session.backgroundEnabled ? "Desativar áudio em segundo plano"
                                               : "Ativar áudio em segundo plano",
                     "Parar áudio do site"},
-          (d, n) -> {
+          new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int n) {
             switch (n) {
               case 0:
                 showHome();
@@ -369,7 +369,7 @@ void options() {
                 session.pauseMedia();
                 break;
             }
-          })
+          } })
       .show();
 }
 void direct(String initial) {
@@ -386,7 +386,7 @@ void direct(String initial) {
       .setView(input)
       .setNegativeButton("Cancelar", null)
       .setPositiveButton("Tocar",
-          (d, w) -> {
+          new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {
             String url = input.getText().toString().trim();
             Uri uri = Uri.parse(url);
             if (!"https".equals(uri.getScheme()) || uri.getHost() == null
@@ -405,7 +405,7 @@ void direct(String initial) {
             session.handoffPending = true;
             session.service.addWebMedia(url, null, headers, 0);
             finish();
-          })
+          } })
       .show();
 }
 boolean chooseFile(ValueCallback<Uri[]> callback){

@@ -132,7 +132,7 @@ final class Ui {
     b.setMinimumHeight(dp(c, 48));
     b.setPadding(dp(c, 14), 0, dp(c, 14), 0);
     b.setStateListAnimator(null);
-    b.setOnClickListener(v -> action.run());
+    b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { action.run(); } });
     return b;
   }
   /** Decorative spectrum analyser in the style of classic desktop and hi-fi players. */
@@ -192,7 +192,7 @@ final class Ui {
   static ImageView iconButton(Context c, String kind, int color, Runnable action) {
     ImageView v = icon(c, kind, color, 23);
     v.setBackground(ripple(c, Color.TRANSPARENT, 24));
-    v.setOnClickListener(w -> action.run());
+    v.setOnClickListener(new View.OnClickListener() { public void onClick(View w) { action.run(); } });
     v.setContentDescription(kind);
     return v;
   }

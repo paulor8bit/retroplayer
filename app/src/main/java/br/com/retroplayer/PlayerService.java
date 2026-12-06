@@ -39,8 +39,8 @@ public class PlayerService extends Service {
   boolean enqueueRoomLink(String link, String title, String author, String roomToken) {
     String valid = RoomLink.media(link);
     if (valid.isEmpty() || !room || !token.equals(roomToken)) return false;
-    main.post(() -> {
-      if (instance != this || !room || !token.equals(roomToken)) return;
+    main.post(new java.lang.Runnable() { public void run() {
+      if (instance != PlayerService.this || !room || !token.equals(roomToken)) return;
       if (tracks.size() >= 200) { error = "Fila cheia. Remova uma faixa para receber novas músicas."; return; }
       Uri uri = Uri.parse(valid);
       String id = YouTubeLink.id(valid);
@@ -49,17 +49,17 @@ public class PlayerService extends Service {
       Track track = new Track(uri, name.substring(0, Math.min(160, name.length())), id.isEmpty() ? guessMime(uri.getPath()) : "video/youtube", -1);
       track.author = author.substring(0, Math.min(24, author.length()));
       if (appendTracks(Collections.singletonList(track), false) > 0) chat("Sala", track.author + " adicionou: " + track.name);
-    });
+    } });
     return true;
   }
   void acceptUpload(File file, String name, String author, String roomToken) {
-    main.post(() -> {
-      if (instance != this || !room || !token.equals(roomToken) || tracks.size() >= 200) { file.delete(); return; }
+    main.post(new java.lang.Runnable() { public void run() {
+      if (instance != PlayerService.this || !room || !token.equals(roomToken) || tracks.size() >= 200) { file.delete(); return; }
       Track track = new Track(Uri.fromFile(file), name, guessMime(name), file.length());
       track.author = author.substring(0, Math.min(24, author.length()));
       appendTracks(Collections.singletonList(track), false);
       chat("Sala", track.author + " enviou: " + name);
-    });
+    } });
   }
   void deleteUpload(Track track) {
     if (!"file".equals(track.uri.getScheme()) || uploads == null) return;
@@ -99,18 +99,18 @@ public class PlayerService extends Service {
     String key = lyricsKey;
     long request = ++lyricsRequest;
     lyricsStatus = "Buscando no LRCLIB…";
-    lyricsWorker.execute(() -> {
+    lyricsWorker.execute(new java.lang.Runnable() { public void run() {
       try {
         String source = Lyrics.fetch(title, artist, duration);
-        main.post(() -> {
-          if (instance != this || !key.equals(lyricsKey) || request != lyricsRequest) return;
+        main.post(new java.lang.Runnable() { public void run() {
+          if (instance != PlayerService.this || !key.equals(lyricsKey) || request != lyricsRequest) return;
           if (source.isEmpty()) lyricsStatus = "Letra não encontrada. Confira título e artista ou cole LRC.";
           else { setLyrics(source); lyricsStatus += " • LRCLIB"; }
-        });
+        } });
       } catch (Exception e) {
-        main.post(() -> { if (instance == this && key.equals(lyricsKey) && request == lyricsRequest) lyricsStatus = "Falha ao buscar letra. Tente novamente."; });
+        main.post(new java.lang.Runnable() { public void run() { if (instance == PlayerService.this && key.equals(lyricsKey) && request == lyricsRequest) lyricsStatus = "Falha ao buscar letra. Tente novamente."; } });
       }
-    });
+    } });
   }
   void offsetLyrics(int delta) {
     lyricsOffset = Math.max(-30000, Math.min(30000, lyricsOffset + delta));
@@ -445,17 +445,17 @@ public class PlayerService extends Service {
       addRemote(uri.toString());
       return;
     }
-    library.execute(() -> {
+    library.execute(new java.lang.Runnable() { public void run() {
       try {
         Track t = describe(uri);
-        main.post(() -> {
-          if (instance == this)
+        main.post(new java.lang.Runnable() { public void run() {
+          if (instance == PlayerService.this)
             appendTracks(java.util.Collections.singletonList(t), true);
-        });
+        } });
       } catch (Exception e) {
         error = "Arquivo indisponível: " + e.getMessage();
       }
-    });
+    } });
   }
   int appendTracks(List<Track> added, boolean autoplay) {
     Set<String> existing = new HashSet<>();
@@ -480,10 +480,9 @@ public class PlayerService extends Service {
     importing = true;
     importStatus = "Lendo a pasta…";
     cancelImport.set(false);
-    library.execute(() -> {
+    library.execute(new java.lang.Runnable() { public void run() {
       MediaFiles.Result r = FolderImporter.scan(getContentResolver(), tree, cancelImport,
-          (files,
-              folders) -> importStatus = files + " mídias • " + folders + " pastas verificadas");
+          new MediaFiles.Progress() { public void update(int files, int folders) { importStatus = files + " mídias • " + folders + " pastas verificadas"; } });
       ArrayList<Track> added = new ArrayList<>();
       for (MediaFiles.Entry e : r.files)
         added.add(new Track(Uri.parse(e.uri), e.name,
@@ -491,15 +490,15 @@ public class PlayerService extends Service {
                 ? guessMime(e.name)
                 : e.mime,
             e.size));
-      main.post(() -> {
-        if (instance != this) { return; }
+      main.post(new java.lang.Runnable() { public void run() {
+        if (instance != PlayerService.this) { return; }
         int count = r.cancelled ? 0 : appendTracks(added, true);
         importing = false;
         importStatus = r.cancelled ? "Importação cancelada"
                                    : count + " arquivos adicionados"
                 + (r.unreadable > 0 ? " • " + r.unreadable + " pastas sem acesso" : "");
-      });
-    });
+      } });
+    } });
   }
   public void addRemote(String link) {
     String id = YouTubeLink.id(link);
@@ -568,7 +567,7 @@ public class PlayerService extends Service {
     if (restored || restoring || !tracks.isEmpty())
       return;
     restoring = true;
-    library.execute(() -> {
+    library.execute(new java.lang.Runnable() { public void run() {
       ArrayList<Track> result = new ArrayList<>();
       try {
         android.content.SharedPreferences prefs = getSharedPreferences("queue", 0);
@@ -598,13 +597,13 @@ public class PlayerService extends Service {
         }
       } catch (Exception ignored) {
       }
-      main.post(() -> {
-        if (instance != this) { return; }
+      main.post(new java.lang.Runnable() { public void run() {
+        if (instance != PlayerService.this) { return; }
         restoring = false;
         restored = true;
         appendTracks(result, false);
-      });
-    });
+      } });
+    } });
   }
   public void removeTrack(int at) {
     if (at < 0 || at >= tracks.size())
@@ -681,7 +680,7 @@ public class PlayerService extends Service {
         player.setDataSource(this, chosen.uri);
       if (surface != null)
         player.setSurface(surface);
-      player.setOnPreparedListener(p -> {
+      player.setOnPreparedListener(new android.media.MediaPlayer.OnPreparedListener() { public void onPrepared(android.media.MediaPlayer p) {
         if (player != p)
           return;
         ready = true;
@@ -698,8 +697,8 @@ public class PlayerService extends Service {
                 .build());
         snapshot();
         notifyNow();
-      });
-      player.setOnCompletionListener(p -> {
+      } });
+      player.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() { public void onCompletion(android.media.MediaPlayer p) {
         if (repeat) {
           seek(0);
           play();
@@ -709,14 +708,14 @@ public class PlayerService extends Service {
           snapshot();
           notifyNow();
         }
-      });
-      player.setOnErrorListener((p, w, e) -> {
+      } });
+      player.setOnErrorListener(new android.media.MediaPlayer.OnErrorListener() { public boolean onError(android.media.MediaPlayer p, int w, int e) {
         ready = false;
         if (browser != null)
           browser.handoffPending = false;
         error = "Formato não suportado ou arquivo indisponível (" + w + ").";
         return true;
-      });
+      } });
       player.prepareAsync();
       notifyNow();
     } catch (Exception e) {
@@ -749,7 +748,7 @@ public class PlayerService extends Service {
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                     .setAudioAttributes(
                         new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
-                    .setOnAudioFocusChangeListener(change -> {
+                    .setOnAudioFocusChangeListener(new android.media.AudioManager.OnAudioFocusChangeListener() { public void onAudioFocusChange(int change) {
                       if (!ready)
                         return;
                       if (change == AudioManager.AUDIOFOCUS_LOSS) {
@@ -770,7 +769,7 @@ public class PlayerService extends Service {
                         }
                       }
                       snapshot();
-                    })
+                    } })
                     .build();
       if (am.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
         if (browser != null) {
@@ -837,7 +836,7 @@ public class PlayerService extends Service {
     if (!wake.isHeld())
       wake.acquire();
     notifyNow();
-    new Thread(() -> {
+    new Thread(new java.lang.Runnable() { public void run() {
       java.lang.Process proc = null;
       try {
         File dns = new File(getFilesDir(), "dns");
@@ -860,7 +859,7 @@ public class PlayerService extends Service {
         b.environment().put("TUNNEL_DNS_RESOLVER_ADDRS", "1.1.1.1:53");
         b.environment().put("HOME", getFilesDir().toString());
         proc = b.start();
-        synchronized (this) {
+        synchronized (PlayerService.this) {
           if (!room || run != tunnelGeneration) {
             proc.destroy();
             return;
@@ -881,7 +880,7 @@ public class PlayerService extends Service {
             if (line.contains("Registered tunnel connection")) {
               registered = true;
               tunnelStatus = "Sala online • link pronto";
-              main.post(this::notifyNow);
+              main.post(new java.lang.Runnable() { public void run() { PlayerService.this.notifyNow(); } });
             }
             if (line.contains("ERR") && !registered)
               tunnelStatus = "Conectando… verifique sua internet";
@@ -890,26 +889,26 @@ public class PlayerService extends Service {
         if (run == tunnelGeneration && room) {
           tunnelStatus = "Túnel desconectado. Encerre e abra a sala novamente.";
           url = "";
-          main.post(this::notifyNow);
+          main.post(new java.lang.Runnable() { public void run() { PlayerService.this.notifyNow(); } });
         }
       } catch (Exception e) {
         if (run == tunnelGeneration) {
           tunnelStatus = "Falha no túnel: " + e.getMessage();
           url = "";
-          main.post(this::notifyNow);
+          main.post(new java.lang.Runnable() { public void run() { PlayerService.this.notifyNow(); } });
         }
       } finally {
         if (proc != null)
           proc.destroy();
       }
-    }, "tunnel").start();
-    main.postDelayed(() -> {
+    } }, "tunnel").start();
+    main.postDelayed(new java.lang.Runnable() { public void run() {
       if (run == tunnelGeneration && room && !tunnelStatus.startsWith("Sala online")) {
         closeRoom();
         error = "Não foi possível conectar ao TryCloudflare em 60 segundos. Tente outra rede e "
             + "abra a sala novamente.";
       }
-    }, 60000);
+    } }, 60000);
   }
   public synchronized void closeRoom() {
     stopCapture();

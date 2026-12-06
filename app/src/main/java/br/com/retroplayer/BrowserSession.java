@@ -156,14 +156,14 @@ final class BrowserSession {
           host.hideFullscreen();
       }
     });
-    web.setDownloadListener((url, agent, disposition, mime, length) -> {
+    web.setDownloadListener(new android.webkit.DownloadListener() { public void onDownloadStart(String url, String agent, String disposition, String mime, long length) {
       if (host != null) {
         if (MediaFiles.isMedia(url, mime))
           host.direct(url);
         else
           host.toast("Este arquivo não é uma mídia compatível.");
       }
-    });
+    } });
     handler.post(poll);
   }
   void attach(BrowserActivity activity, android.widget.FrameLayout container) {
@@ -219,21 +219,21 @@ final class BrowserSession {
         + "JSON.stringify({active:true,playing:!m.paused&&!m.ended,position:m.currentTime||"
         + "0,duration:Number.isFinite(m.duration)?m.duration:0,src:m.currentSrc||m.src||'',"
         + "title:document.title,url:location.href,ended:m.ended});})()";
-    web.evaluateJavascript(js, raw -> {
+    web.evaluateJavascript(js, new android.webkit.ValueCallback<String>() { public void onReceiveValue(String raw) {
       try {
         Object decoded = new JSONTokener(raw).nextValue();
         callback.onReceiveValue(new JSONObject(String.valueOf(decoded)));
       } catch (Exception ignored) {
         callback.onReceiveValue(new JSONObject());
       }
-    });
+    } });
   }
   final Runnable poll = new Runnable() {
     public void run() {
       if (destroyed)
         return;
       keepPlaying();
-      evaluateMedia(j -> {
+      evaluateMedia(new android.webkit.ValueCallback<org.json.JSONObject>() { public void onReceiveValue(org.json.JSONObject j) {
         if (destroyed)
           return;
         holdLocks(j.optBoolean("playing") && backgroundEnabled);
@@ -265,7 +265,7 @@ final class BrowserSession {
           service.pause();
         if ((active != was || playing != wasPlaying) && !destroyed)
           service.notifyNow();
-      });
+      } });
       handler.postDelayed(this, 1200);
     }
   };
@@ -280,7 +280,7 @@ final class BrowserSession {
     keepPlaying();
     web.dispatchWindowVisibilityChanged(View.VISIBLE);
     if(host!=null&&host.roomMode)return;
-    evaluateMedia(j -> {
+    evaluateMedia(new android.webkit.ValueCallback<org.json.JSONObject>() { public void onReceiveValue(org.json.JSONObject j) {
       if (destroyed || handoffPending || SystemClock.uptimeMillis() < ignoreUntil
           || !j.optBoolean("playing"))
         return;
@@ -299,7 +299,7 @@ final class BrowserSession {
       if (cookies != null)
         headers.put("Cookie", cookies);
       service.addWebMedia(src, pageTitle, headers, (int) (j.optDouble("position") * 1000));
-    });
+    } });
   }
   void pauseMedia() {
     if (destroyed)

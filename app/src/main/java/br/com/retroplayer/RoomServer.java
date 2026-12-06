@@ -22,11 +22,11 @@ public class RoomServer {
     port = listener.getLocalPort();
   }
   void start() {
-    new Thread(() -> {
+    new Thread(new Runnable() { public void run() {
       while (running) try {
           Socket c = listener.accept();
           try {
-            pool.execute(() -> handle(c));
+            pool.execute(new Runnable() { public void run() { handle(c); } });
           } catch (RejectedExecutionException e) {
             c.close();
           }
@@ -34,7 +34,7 @@ public class RoomServer {
           if (!running)
             break;
         }
-    }, "room-http").start();
+    }}, "room-http").start();
   }
   void close() {
     running = false;
@@ -161,7 +161,7 @@ public class RoomServer {
       if (endpoint.equals("live")) {
         PcmBroadcast live = s.capture;
         if (live == null || !live.running) { reply(out, 404, "text/plain", "Captura encerrada"); return; }
-        PcmBroadcast.Listener listener = live.subscribe(() -> { try { sock.close(); } catch (IOException ignored) {} });
+        PcmBroadcast.Listener listener = live.subscribe(new Runnable() { public void run() { try { sock.close(); } catch (IOException ignored) {} } });
         if (listener == null) { reply(out, 503, "text/plain", "Limite de ouvintes da captura (4)."); return; }
         try {
           head(out, 200, "application/octet-stream", -1, "X-Accel-Buffering: no\r\n"); out.flush();

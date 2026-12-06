@@ -57,7 +57,7 @@ public final class CaptureService extends Service {
       owner.capture = broadcast;
       owner.captureStatus = "Aguardando áudio. Abra o app de origem e dê play.";
       owner.snapshot(); owner.notifyNow();
-      worker = new Thread(this::readAudio, "playback-capture"); worker.start();
+      worker = new Thread(new Runnable() { public void run() { readAudio(); } }, "playback-capture"); worker.start();
     } catch (Exception e) {
       if (PlayerService.instance != null) PlayerService.instance.error = "Não foi possível capturar: " + e.getMessage();
       stopSelf();
@@ -85,7 +85,7 @@ public final class CaptureService extends Service {
       }
     } catch (Exception e) {
       if (recording && owner != null) owner.error = "Captura interrompida: " + e.getMessage();
-      main.post(this::stopSelf);
+      main.post(new Runnable() { public void run() { stopSelf(); } });
     }
   }
   @Override public void onDestroy() {

@@ -46,7 +46,7 @@ final class BookmarkStore {
   static void save(List<Bookmark> list, String title, String url) {
     if (!valid(url))
       return;
-    list.removeIf(b -> b.url.equals(url));
+    list.removeIf(new java.util.function.Predicate<Bookmark>() { public boolean test(Bookmark b) { return b.url.equals(url); } });
     list.add(0, new Bookmark(title == null || title.trim().isEmpty() ? url : title, url));
   }
 }

@@ -50,8 +50,8 @@ final class MediaFiles {
       r.folders++;
       try {
         List<Entry> entries = tree.children(id);
-        entries.sort(Comparator.comparing(
-            (Entry e) -> e.name == null ? "" : e.name, String.CASE_INSENSITIVE_ORDER));
+        entries.sort(new Comparator<Entry>() { public int compare(Entry a, Entry b) {
+            return String.CASE_INSENSITIVE_ORDER.compare(a.name == null ? "" : a.name, b.name == null ? "" : b.name); } });
         for (Entry e : entries) {
           if (cancel.get())
             break;

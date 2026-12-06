@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
     nickname = getPreferences(0).getString("nickname", "Anfitrião");
     startForegroundService(new Intent(this, PlayerService.class));
     build();
-    handler.postDelayed(() -> handleInvite(getIntent()), 250);
+    handler.postDelayed(new java.lang.Runnable() { public void run() { handleInvite(getIntent()); } }, 250);
     if (saved != null)
       switchTab(saved.getInt("tab", 0));
     if (Build.VERSION.SDK_INT >= 33
@@ -115,7 +115,7 @@ public class MainActivity extends Activity {
   ImageView deckKey(LinearLayout parent, String kind, int color, Runnable action, String label, float weight) {
     ImageView v = Ui.icon(this, kind, color, 22);
     v.setBackground(Ui.ripple(this, Ui.RAISED, 10));
-    v.setOnClickListener(w -> action.run());
+    v.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View w) { action.run(); } });
     v.setContentDescription(label);
     v.setElevation(dp(2));
     LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(52), weight);
@@ -143,8 +143,8 @@ public class MainActivity extends Activity {
     headerSubtitle.setTextSize(11);
     heading.addView(headerSubtitle);
     header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1));
-    icon(header, "plus", Ui.TEXT, this::addMenu, 44);
-    icon(header, "more", Ui.TEXT, this::menu, 40);
+    icon(header, "plus", Ui.TEXT, new java.lang.Runnable() { public void run() { MainActivity.this.addMenu(); } }, 44);
+    icon(header, "more", Ui.TEXT, new java.lang.Runnable() { public void run() { MainActivity.this.menu(); } }, 40);
     LinearLayout.LayoutParams headerParams = new LinearLayout.LayoutParams(-1, dp(72));
     headerParams.setMargins(dp(14), dp(4), dp(14), dp(12));
     shell.addView(header, headerParams);
@@ -176,17 +176,17 @@ public class MainActivity extends Activity {
     miniSubtitle = text("Escolha um arquivo para começar", 11, muted);
     ml.addView(miniSubtitle);
     mini.addView(ml, new LinearLayout.LayoutParams(0, -2, 1));
-    miniPlay = Ui.iconButton(this, "play", lime, () -> {
+    miniPlay = Ui.iconButton(this, "play", lime, new java.lang.Runnable() { public void run() {
       if (service != null)
         service.controlToggle();
-    });
+    } });
     miniPlay.setContentDescription("Reproduzir ou pausar");
     mini.addView(miniPlay, new LinearLayout.LayoutParams(dp(46), dp(46)));
-    icon(mini, "next", Ui.TEXT, () -> {
+    icon(mini, "next", Ui.TEXT, new java.lang.Runnable() { public void run() {
       if (service != null)
         service.next(1);
-    }, 42);
-    mini.setOnClickListener(v -> {if(service!=null&&service.browser!=null&&!service.browser.guestUrl.isEmpty())openBrowser();else switchTab(0);});
+    } }, 42);
+    mini.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v) {if(service!=null&&service.browser!=null&&!service.browser.guestUrl.isEmpty())openBrowser();else switchTab(0);} });
     LinearLayout nav = row();
     nav.setPadding(dp(8), dp(2), dp(8), dp(4));
     nav.setBackground(Ui.shape(this, Ui.PANEL, 0));
@@ -202,7 +202,7 @@ public class MainActivity extends Activity {
       TextView label = text(names[i].toUpperCase(Locale.ROOT), 10, muted);
       label.setLetterSpacing(.1f);
       item.addView(label);
-      item.setOnClickListener(v -> switchTab(n));
+      item.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v) { switchTab(n); } });
       item.setContentDescription(names[i]);
       navItems.add(item);
       LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(0, dp(56), 1);
@@ -291,12 +291,12 @@ public class MainActivity extends Activity {
     gap(deck, 6);
     // ---- Piano-key transport ---------------------------------------------------------
     LinearLayout controls=row();controls.setGravity(Gravity.CENTER);
-    shuffle=deckKey(controls,"shuffle",Ui.TEXT,()->{if(service!=null){service.shuffle=!service.shuffle;updateModeIcons();}},"Alternar reprodução aleatória",.8f);
-    deckKey(controls,"previous",Ui.TEXT,()->{if(service!=null)service.next(-1);},"Faixa anterior",1);
-    play=deckKey(controls,"play",0xff1a1206,()->{if(service!=null)service.controlToggle();},"Reproduzir, pausar ou parar transmissão",1.35f);
+    shuffle=deckKey(controls,"shuffle",Ui.TEXT,new java.lang.Runnable() { public void run() {if(service!=null){service.shuffle=!service.shuffle;updateModeIcons();}} },"Alternar reprodução aleatória",.8f);
+    deckKey(controls,"previous",Ui.TEXT,new java.lang.Runnable() { public void run() {if(service!=null)service.next(-1);} },"Faixa anterior",1);
+    play=deckKey(controls,"play",0xff1a1206,new java.lang.Runnable() { public void run() {if(service!=null)service.controlToggle();} },"Reproduzir, pausar ou parar transmissão",1.35f);
     play.setBackground(Ui.ripple(this,Ui.ORANGE,10));
-    deckKey(controls,"next",Ui.TEXT,()->{if(service!=null)service.next(1);},"Próxima faixa",1);
-    repeat=deckKey(controls,"repeat",Ui.TEXT,()->{if(service!=null){service.repeat=!service.repeat;updateModeIcons();}},"Alternar repetição",.8f);
+    deckKey(controls,"next",Ui.TEXT,new java.lang.Runnable() { public void run() {if(service!=null)service.next(1);} },"Próxima faixa",1);
+    repeat=deckKey(controls,"repeat",Ui.TEXT,new java.lang.Runnable() { public void run() {if(service!=null){service.repeat=!service.repeat;updateModeIcons();}} },"Alternar repetição",.8f);
     deck.addView(controls, new LinearLayout.LayoutParams(-1, dp(58)));
     root.addView(deck);
     gap(root, 14);
@@ -310,15 +310,15 @@ public class MainActivity extends Activity {
     });
     artFrame.setVisibility(View.GONE);root.addView(artFrame,new LinearLayout.LayoutParams(-1,dp(210)));
     gap(root,20);
-    LinearLayout actions=row();weight(actions,button("Adicionar música",false,this::addMenu));weight(actions,button("Ouvir junto",true,()->switchTab(2)));root.addView(actions);
-    gap(root,10);sourceButton=button("Abrir YouTube Music",false,this::currentMusic);root.addView(sourceButton);
+    LinearLayout actions=row();weight(actions,button("Adicionar música",false,new java.lang.Runnable() { public void run() { MainActivity.this.addMenu(); } }));weight(actions,button("Ouvir junto",true,new java.lang.Runnable() { public void run() { switchTab(2); } }));root.addView(actions);
+    gap(root,10);sourceButton=button("Abrir YouTube Music",false,new java.lang.Runnable() { public void run() { MainActivity.this.currentMusic(); } });root.addView(sourceButton);
     gap(root,22);
     LinearLayout lyricsCard=vertical();lyricsCard.setPadding(dp(20),dp(20),dp(20),dp(20));lyricsCard.setBackground(Ui.shape(this,panel,20));
     lyricsCard.addView(Ui.label(this,"LETRA DA MÚSICA"));gap(lyricsCard,14);
     lyricLine=text("Cada verso, no seu tempo.",24,Ui.TEXT);lyricLine.setMaxLines(7);lyricsCard.addView(lyricLine);
     gap(lyricsCard,10);lyricNext=text("",18,muted);lyricsCard.addView(lyricNext);
     gap(lyricsCard,12);lyricStatus=text("",12,muted);lyricsCard.addView(lyricStatus);gap(lyricsCard,12);
-    lyricsCard.addView(button("Ver letra e ajustar",false,this::lyricsMenu));root.addView(lyricsCard);
+    lyricsCard.addView(button("Ver letra e ajustar",false,new java.lang.Runnable() { public void run() { MainActivity.this.lyricsMenu(); } }));root.addView(lyricsCard);
     gap(root,24);section(root,"NA SUA FILA");recentRows=vertical();root.addView(recentRows);
     gap(root,12);playerPage=scroller(root);pageViews.add(playerPage);
   }
@@ -351,7 +351,7 @@ public class MainActivity extends Activity {
               + (i + 1)));
       item.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
       item.setBackground(Ui.ripple(this, bg, 6));
-      item.setOnClickListener(v -> service.select(at));
+      item.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v) { service.select(at); } });
       recentRows.addView(item);
       View line = new View(this);
       line.setBackgroundColor(Ui.LINE);
@@ -365,17 +365,16 @@ public class MainActivity extends Activity {
     t.setTypeface(Ui.display(this));
     heading.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
     icon(heading, "more", muted,
-        ()
-            -> new AlertDialog.Builder(this)
+        new java.lang.Runnable() { public void run() { new AlertDialog.Builder(MainActivity.this)
                 .setItems(new String[] {"Adicionar um arquivo", "Adicionar vários arquivos",
                               "Adicionar uma pasta", "Limpar lista de reprodução"},
-                    (d, n) -> {
+                    new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int n) {
                       if (n == 0) { pick(false); }
                       if (n == 1) { pick(true); }
                       if (n == 2) { pickFolder(); }
                       if (n == 3) { clearQueue(); }
-                    })
-                .show(),
+                    } })
+                .show(); } },
         40);
     l.addView(heading);
     gap(l, 6);
@@ -383,8 +382,8 @@ public class MainActivity extends Activity {
     l.addView(queueTitle);
     gap(l, 17);
     LinearLayout add = row();
-    weight(add, button("Um arquivo", false, () -> pick(false)));
-    Button folder = button("Escolher pasta", true, this::pickFolder);
+    weight(add, button("Um arquivo", false, new java.lang.Runnable() { public void run() { pick(false); } }));
+    Button folder = button("Escolher pasta", true, new java.lang.Runnable() { public void run() { MainActivity.this.pickFolder(); } });
     weight(add, folder);
     l.addView(add);
     gap(l, 14);
@@ -412,10 +411,10 @@ public class MainActivity extends Activity {
     LinearLayout importRow = row();
     importStatus = text("", 12, lime);
     importRow.addView(importStatus, new LinearLayout.LayoutParams(0, -2, 1));
-    ImageView cancel = Ui.iconButton(this, "close", muted, () -> {
+    ImageView cancel = Ui.iconButton(this, "close", muted, new java.lang.Runnable() { public void run() {
       if (service != null && service.importing)
         service.cancelImport.set(true);
-    });
+    } });
     cancel.setContentDescription("Cancelar importação de pasta");
     importRow.addView(cancel, new LinearLayout.LayoutParams(dp(36), dp(32)));
     l.addView(importRow);
@@ -442,30 +441,30 @@ public class MainActivity extends Activity {
     empty.addView(hint);
     listHolder.addView(empty, new FrameLayout.LayoutParams(-1, -1));
     queue.setEmptyView(empty);
-    queue.setOnItemClickListener((p, v, n, id) -> {
+    queue.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() { public void onItemClick(android.widget.AdapterView<?> p, android.view.View v, int n, long id) {
       if (service != null) {
         service.select(visibleTracks.get(n));
         switchTab(0);
       }
-    });
-    queue.setOnItemLongClickListener((p, v, n, id) -> {
+    } });
+    queue.setOnItemLongClickListener(new android.widget.AdapterView.OnItemLongClickListener() { public boolean onItemLongClick(android.widget.AdapterView<?> p, android.view.View v, int n, long id) {
       if (service == null)
         return true;
       int at = visibleTracks.get(n);
-      new AlertDialog.Builder(this)
+      new AlertDialog.Builder(MainActivity.this)
           .setTitle(service.tracks.get(at).name)
           .setItems(new String[] {"Reproduzir agora", "Remover da lista"},
-              (d, w) -> {
+              new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {
                 if (service == null)
                   return;
                 if (w == 0)
                   service.select(at);
                 else
                   service.removeTrack(at);
-              })
+              } })
           .show();
       return true;
-    });
+    } });
     libraryPage = l;
     pageViews.add(l);
   }
@@ -494,20 +493,20 @@ public class MainActivity extends Activity {
     roomCard.addView(link);
     gap(roomCard, 14);
     LinearLayout actions = row();
-    weight(actions, button("Criar / encerrar", true, () -> {
+    weight(actions, button("Criar / encerrar", true, new java.lang.Runnable() { public void run() {
       if (service != null) {
         if (service.room)
           service.closeRoom();
         else
           service.openRoom();
       }
-    }));
-    weight(actions, button("Convidar", false, this::share));
+    } }));
+    weight(actions, button("Convidar", false, new java.lang.Runnable() { public void run() { MainActivity.this.share(); } }));
     roomCard.addView(actions);
     gap(roomCard, 8);
     LinearLayout more = row();
-    weight(more, button("Copiar link", false, this::copyLink));
-    weight(more, button("Entrar por link", false, this::join));
+    weight(more, button("Copiar link", false, new java.lang.Runnable() { public void run() { MainActivity.this.copyLink(); } }));
+    weight(more, button("Entrar por link", false, new java.lang.Runnable() { public void run() { MainActivity.this.join(); } }));
     roomCard.addView(more);
     roomPage.addView(roomCard);
     gap(roomPage, 20);
@@ -515,16 +514,16 @@ public class MainActivity extends Activity {
     sourceCard.addView(text("Som de outros apps",19,Ui.TEXT));gap(sourceCard,8);
     sourceCard.addView(text("Transmita o áudio permitido pelo Android para quem está na sala. O microfone não é utilizado.",13,muted));gap(sourceCard,12);
     captureLabel=text("Disponível no Android 10 ou superior",12,muted);sourceCard.addView(captureLabel);gap(sourceCard,12);
-    captureButton=button("Transmitir áudio de outro app",true,this::captureFlow);sourceCard.addView(captureButton);roomPage.addView(sourceCard);
+    captureButton=button("Transmitir áudio de outro app",true,new java.lang.Runnable() { public void run() { MainActivity.this.captureFlow(); } });sourceCard.addView(captureButton);roomPage.addView(sourceCard);
     gap(roomPage,18);
     roomPage.addView(text("Uma fila feita por todos",20,Ui.TEXT));gap(roomPage,7);
     roomPage.addView(text("Os convidados podem adicionar links do YouTube Music e enviar músicas do celular. Você controla a reprodução e pode remover faixas na Biblioteca.",13,muted));gap(roomPage,10);
-    roomPage.addView(button("Gerenciar fila da sala",false,()->switchTab(1)));
+    roomPage.addView(button("Gerenciar fila da sala",false,new java.lang.Runnable() { public void run() { switchTab(1); } }));
     gap(roomPage, 18);
     LinearLayout chatTitle = row();
     chatTitle.addView(Ui.label(this, "CONVERSA DA SALA"), new LinearLayout.LayoutParams(0, -2, 1));
     chatTitle.addView(
-        button("Seu nome", false, this::name), new LinearLayout.LayoutParams(-2, dp(36)));
+        button("Seu nome", false, new java.lang.Runnable() { public void run() { MainActivity.this.name(); } }), new LinearLayout.LayoutParams(-2, dp(36)));
     roomPage.addView(chatTitle);
     gap(roomPage, 10);
     ScrollView chatScroll = new ScrollView(this);
@@ -543,7 +542,7 @@ public class MainActivity extends Activity {
     message.setMaxLines(3);
     message.setBackgroundColor(Color.TRANSPARENT);
     compose.addView(message, new LinearLayout.LayoutParams(0, -2, 1));
-    ImageView send = Ui.iconButton(this, "forward", lime, () -> {
+    ImageView send = Ui.iconButton(this, "forward", lime, new java.lang.Runnable() { public void run() {
       if (service == null || !service.room) {
         toast("Crie uma sala para conversar.");
         return;
@@ -553,7 +552,7 @@ public class MainActivity extends Activity {
         service.chat(nickname, value);
         message.setText("");
       }
-    });
+    } });
     send.setContentDescription("Enviar mensagem");
     compose.addView(send, new LinearLayout.LayoutParams(dp(44), dp(44)));
     roomPage.addView(compose);
@@ -566,10 +565,10 @@ public class MainActivity extends Activity {
     LinearLayout card=vertical();card.setPadding(dp(22),dp(24),dp(22),dp(24));card.setBackground(Ui.shape(this,panel,22));
     card.addView(Ui.label(this,"CATÁLOGO ONLINE"));gap(card,14);card.addView(text("YouTube Music",26,Ui.TEXT));gap(card,8);
     card.addView(text("Pesquise artistas, álbuns e músicas. Adicione um link à fila para ouvir com seus convidados.",14,muted));gap(card,20);
-    card.addView(button("Buscar música",true,this::searchMusic));gap(card,10);
-    card.addView(button("Abrir YouTube Music",false,()->music("https://music.youtube.com/")));webPage.addView(card);
-    gap(webPage,16);webPage.addView(button("Adicionar link à fila",false,this::remote));gap(webPage,10);
-    webPage.addView(button("Navegador e favoritos",false,this::openBrowser));gap(webPage,24);
+    card.addView(button("Buscar música",true,new java.lang.Runnable() { public void run() { MainActivity.this.searchMusic(); } }));gap(card,10);
+    card.addView(button("Abrir YouTube Music",false,new java.lang.Runnable() { public void run() { music("https://music.youtube.com/"); } }));webPage.addView(card);
+    gap(webPage,16);webPage.addView(button("Adicionar link à fila",false,new java.lang.Runnable() { public void run() { MainActivity.this.remote(); } }));gap(webPage,10);
+    webPage.addView(button("Navegador e favoritos",false,new java.lang.Runnable() { public void run() { MainActivity.this.openBrowser(); } }));gap(webPage,24);
     webSummary=text("Arquivos locais continuam tocando em segundo plano.",13,muted);webPage.addView(webSummary);
     pageViews.add(scroller(webPage));
   }
@@ -603,14 +602,14 @@ public class MainActivity extends Activity {
         .setTitle("Adicionar à reprodução")
         .setItems(new String[] {"Selecionar um arquivo", "Selecionar vários arquivos",
                       "Escolher uma pasta e subpastas", "Abrir link de mídia / YouTube Music", "YouTube Music"},
-            (d, n) -> {
+            new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int n) {
               if (n == 0) { pick(false); }
               if (n == 1) { pick(true); }
               if (n == 2) { pickFolder(); }
               if (n == 3) { remote(); }
               if (n == 4)
                 music("https://music.youtube.com/");
-            })
+            } })
         .show();
   }
   void menu() {
@@ -618,14 +617,14 @@ public class MainActivity extends Activity {
         .setTitle("RetroPlayer")
         .setItems(new String[] {"Adicionar mídia", "Equalizador", "Navegador e favoritos",
                       "Limpar lista de reprodução", "Tocar com a tela apagada", "Sobre o RetroPlayer"},
-            (d, n) -> {
+            new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int n) {
               if (n == 0) { addMenu(); }
               if (n == 1) { equalizer(); }
               if (n == 2) { openBrowser(); }
               if (n == 3) { clearQueue(); }
               if (n == 4) { allowBackground(true); }
               if (n == 5)
-                new AlertDialog.Builder(this)
+                new AlertDialog.Builder(MainActivity.this)
                     .setTitle("RetroPlayer 2.1")
                     .setMessage(
                         "Música, vídeo e companhia.\n\nPlayer nativo para Android com pastas, "
@@ -633,7 +632,7 @@ public class MainActivity extends Activity {
                         + "reprodução de sites protegidos depende das regras de cada site.")
                     .setPositiveButton("Pronto", null)
                     .show();
-            })
+            } })
         .show();
   }
   /** Asks Android to exempt the player from battery optimisation so web audio survives screen-off. */
@@ -722,10 +721,10 @@ public class MainActivity extends Activity {
         .setMessage("Os arquivos continuam no celular.")
         .setNegativeButton("Cancelar", null)
         .setPositiveButton("Limpar",
-            (d, w) -> {
+            new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {
               if (service != null)
                 service.clearQueue();
-            })
+            } })
         .show();
   }
   void copyLink() {
@@ -750,34 +749,34 @@ public class MainActivity extends Activity {
     EditText input = new EditText(this);
     input.setSingleLine(); input.setHint("Música, artista ou álbum");
     new AlertDialog.Builder(this).setTitle("Buscar no YouTube Music").setView(input)
-        .setNegativeButton("Cancelar", null).setPositiveButton("Buscar", (d,w) -> {
+        .setNegativeButton("Cancelar", null).setPositiveButton("Buscar", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {
           String q = input.getText().toString().trim();
           if (!q.isEmpty()) music("https://music.youtube.com/search?q=" + Uri.encode(q));
-        }).show();
+        } }).show();
   }
   void lyricsMenu() {
     if (service == null || service.currentKey().isEmpty()) { toast("Abra uma faixa primeiro."); return; }
     service.prepareLyrics(service.currentKey());
     new AlertDialog.Builder(this).setTitle("Letras da música")
-        .setItems(new String[]{"Ver letra completa", "Buscar no LRCLIB", "Colar letra / LRC", "Adiantar letra 0,5 s", "Atrasar letra 0,5 s", "Apagar letra salva"}, (d,n) -> {
+        .setItems(new String[]{"Ver letra completa", "Buscar no LRCLIB", "Colar letra / LRC", "Adiantar letra 0,5 s", "Atrasar letra 0,5 s", "Apagar letra salva"}, new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int n) {
           if (n == 0) showLyrics();
           if (n == 1) findLyrics();
           if (n == 2) {
-            EditText input = new EditText(this); input.setMinLines(6); input.setMaxLines(14);
+            EditText input = new EditText(MainActivity.this); input.setMinLines(6); input.setMaxLines(14);
             input.setHint("[00:12.50] Primeira linha…");
             final String key = service.lyricsKey;
-            new AlertDialog.Builder(this).setTitle("Letra ou LRC").setView(input).setNegativeButton("Cancelar",null)
-                .setPositiveButton("Salvar",(dialog,w) -> {
+            new AlertDialog.Builder(MainActivity.this).setTitle("Letra ou LRC").setView(input).setNegativeButton("Cancelar",null)
+                .setPositiveButton("Salvar",new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface dialog, int w) {
                   if (!key.equals(service.currentKey())) { toast("A faixa mudou. Abra as opções novamente."); return; }
                   String source = input.getText().toString();
                   if (source.length() > 60000) { toast("Use uma letra de até 60 mil caracteres."); return; }
                   service.setLyrics(source);
-                }).show();
+                } }).show();
           }
           if (n == 3) service.offsetLyrics(500);
           if (n == 4) service.offsetLyrics(-500);
           if (n == 5) service.setLyrics("");
-        }).show();
+        } }).show();
   }
   void findLyrics() {
     final String key = service.lyricsKey;
@@ -789,11 +788,11 @@ public class MainActivity extends Activity {
     song.setText(parts.length == 2 ? parts[1] : name); if (parts.length == 2) singer.setText(parts[0]);
     form.addView(song); form.addView(singer);
     new AlertDialog.Builder(this).setTitle("Buscar letra • LRCLIB").setView(form).setNegativeButton("Cancelar", null)
-        .setPositiveButton("Buscar", (d,w) -> {
+        .setPositiveButton("Buscar", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {
           if (!key.equals(service.currentKey())) { toast("A faixa mudou. Tente novamente."); return; }
           if (song.getText().toString().trim().isEmpty() || singer.getText().toString().trim().isEmpty()) { toast("Preencha título e artista."); return; }
           try { service.findLyrics(song.getText().toString().trim(), singer.getText().toString().trim(), new JSONObject(service.state).optDouble("duration")); } catch (Exception ignored) {}
-        }).show();
+        } }).show();
   }
   void showLyrics() {
     final Lyrics doc = service.lyrics;
@@ -803,7 +802,7 @@ public class MainActivity extends Activity {
     for (Lyrics.Line line : doc.lines) {
       TextView t = text(line.text.isEmpty() ? "♪" : line.text, 21, Ui.TEXT);
       t.setPadding(0,dp(12),0,dp(12));
-      t.setOnClickListener(v -> { if (key.equals(service.currentKey())) service.controlSeek((int)Math.max(0,line.time - service.lyricsOffset)); });
+      t.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v) { if (key.equals(service.currentKey())) service.controlSeek((int)Math.max(0,line.time - service.lyricsOffset)); } });
       content.addView(t);
     }
     new AlertDialog.Builder(this).setTitle("Letra • toque em uma linha para avançar").setView(scroller(content)).setPositiveButton("Fechar",null).show();
@@ -822,7 +821,7 @@ public class MainActivity extends Activity {
         .setView(input)
         .setNegativeButton("Cancelar", null)
         .setPositiveButton("Adicionar",
-            (d, w) -> {
+            new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {
               Uri u = Uri.parse(input.getText().toString().trim());
               if (!"https".equals(u.getScheme()) || u.getHost() == null
                   || u.getUserInfo() != null) {
@@ -837,7 +836,7 @@ public class MainActivity extends Activity {
                   switchTab(0);
                 }else toast("Use um link direto de mídia ou YouTube Music.");
               }
-            })
+            } })
         .show();
   }
   void filterQueue() {
@@ -896,18 +895,17 @@ public class MainActivity extends Activity {
                   : track.mime.startsWith("video/") ? "play"
                                                     : "music",
               current ? lime : muted));
-      item.getChildAt(2).setOnClickListener(v
-          -> new AlertDialog.Builder(MainActivity.this)
+      item.getChildAt(2).setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v) { new AlertDialog.Builder(MainActivity.this)
               .setTitle(track.name)
               .setItems(new String[] {"Reproduzir", "Remover da lista"},
-                  (d, w) -> {
+                  new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {
                     if (w == 0) {
                       service.select(at);
                       switchTab(0);
                     } else
                       service.removeTrack(at);
-                  })
-              .show());
+                  } })
+              .show(); } });
       return item;
     }
   }
@@ -931,7 +929,7 @@ public class MainActivity extends Activity {
     if(!service.room){toast("Crie uma sala antes de transmitir.");return;}
     new AlertDialog.Builder(this).setTitle("Transmitir o som do dispositivo")
         .setMessage("O Android vai pedir autorização para compartilhar áudio. Depois, abra o aplicativo que deseja ouvir.\n\nAlguns apps bloqueiam a captura e enviam silêncio. Não capturamos o microfone. Até 4 convidados podem ouvir esta fonte ao mesmo tempo. A transmissão estéreo usa cerca de 11 MB por minuto por ouvinte.")
-        .setNegativeButton("Cancelar",null).setPositiveButton("Continuar",(d,w)->requestCapture()).show();
+        .setNegativeButton("Cancelar",null).setPositiveButton("Continuar",new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) { requestCapture(); } }).show();
   }
   void requestCapture() {
     if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -949,12 +947,12 @@ public class MainActivity extends Activity {
   void openGuest(String raw){
     String url=RoomLink.parse(raw);
     if(url.isEmpty()){toast("Use um link válido de sala RetroPlayer.");return;}
-    Runnable enter=()->startActivity(new Intent(this,BrowserActivity.class).putExtra("url",url).putExtra("room",true));
+    Runnable enter=new java.lang.Runnable() { public void run() { startActivity(new Intent(MainActivity.this,BrowserActivity.class).putExtra("url",url).putExtra("room",true)); } };
     PlayerService owner=PlayerService.instance;
     if(owner!=null&&owner.room){
       if(url.equals(owner.url)){toast("Você é o anfitrião desta sala. Envie o convite para outro aparelho.");return;}
       new AlertDialog.Builder(this).setTitle("Entrar em outra sala?").setMessage("Sua sala atual será encerrada e os convidados perderão o acesso.")
-          .setNegativeButton("Cancelar",null).setPositiveButton("Entrar",(d,w)->{owner.closeRoom();enter.run();}).show();
+          .setNegativeButton("Cancelar",null).setPositiveButton("Entrar",new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {owner.closeRoom();enter.run();} }).show();
     }else enter.run();
   }
   void handleInvite(Intent intent){
@@ -967,7 +965,7 @@ public class MainActivity extends Activity {
   void join() {
     EditText input=new EditText(this);input.setSingleLine();input.setHint("Cole o convite recebido");
     new AlertDialog.Builder(this).setTitle("Entrar em uma sala").setMessage("Ouça e adicione músicas à fila sem sair do RetroPlayer.")
-        .setView(input).setNegativeButton("Cancelar",null).setPositiveButton("Entrar",(d,w)->openGuest(input.getText().toString())).show();
+        .setView(input).setNegativeButton("Cancelar",null).setPositiveButton("Entrar",new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) { openGuest(input.getText().toString()); } }).show();
   }
   void name() {
     EditText e = new EditText(this);
@@ -977,13 +975,13 @@ public class MainActivity extends Activity {
         .setView(e)
         .setNegativeButton("Cancelar", null)
         .setPositiveButton("Salvar",
-            (d, w) -> {
+            new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {
               String n = e.getText().toString().trim();
               if (!n.isEmpty()) {
                 nickname = n.substring(0, Math.min(24, n.length()));
                 getPreferences(0).edit().putString("nickname", nickname).apply();
               }
-            })
+            } })
         .show();
   }
   void equalizer() {
@@ -999,7 +997,7 @@ public class MainActivity extends Activity {
       Switch enabled = new Switch(this);
       enabled.setText("Equalizador ativo");
       enabled.setChecked(eq.getEnabled());
-      enabled.setOnCheckedChangeListener((b, on) -> eq.setEnabled(on));
+      enabled.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() { public void onCheckedChanged(android.widget.CompoundButton b, boolean on) { eq.setEnabled(on); } });
       l.addView(enabled);
       short[] range = eq.getBandLevelRange();
       for (short band = 0; band < eq.getNumberOfBands(); band++) {
@@ -1152,7 +1150,7 @@ public class MainActivity extends Activity {
               p.bottomMargin = dp(8);
               chatRows.addView(bubble, p);
             }
-            chatRows.post(() -> ((ScrollView) chatRows.getParent()).fullScroll(View.FOCUS_DOWN));
+            chatRows.post(new java.lang.Runnable() { public void run() { ((ScrollView) chatRows.getParent()).fullScroll(View.FOCUS_DOWN); } });
           }
           if (!service.error.isEmpty() && !service.error.equals(lastError)) {
             lastError = service.error;
@@ -1170,14 +1168,14 @@ public class MainActivity extends Activity {
     super.onResume();
     active = true;
     handler.post(refresh);
-    handler.postDelayed(() -> {
+    handler.postDelayed(new java.lang.Runnable() { public void run() {
       service = PlayerService.instance;
       if (service != null) {
         service.restore();
         if (video.getHolder().getSurface().isValid())
           service.attach(video.getHolder().getSurface());
       }
-    }, 300);
+    } }, 300);
   }
   @Override
   protected void onPause() {
