@@ -1,3 +1,12 @@
+# Validação — RetroPlayer 2.1.1
+
+- Compilação: aapt (resources contra `android-all` 14), `javac --release 8`, dx com `--min-sdk-version=26`, zipalign e apksigner (v2/v3). Nenhuma classe usa `invokedynamic`.
+- Métodos de `java.*` usados conferidos contra o `android.jar` API 23; os ausentes são herdados ou API 24+ (`List.removeIf`), compatíveis com o mínimo 26.
+- APK: **2.1.1, código 7**, `br.com.retroplayer`, ARM64, mesmo certificado da 2.1 (diferente da 2.0). SHA256 em `apk/SHA256SUMS`.
+- Página da sala renderizada no Chromium (Playwright) com dados de exemplo, em 1280×900 e 390×844: `artwork/screenshots/guest-*.png`.
+- **Não testado em aparelho:** layout nativo, segundo plano do YouTube Music (tela apagada, app minimizado, voltar ao app) e pedido de otimização de bateria. A imagem do Player é uma ilustração do layout, não uma captura.
+- Os testes Gradle/JVM (`tests/run.sh`) não foram executados nesta versão.
+
 # Validação — RetroPlayer Together 2.0
 
 - `assembleDebug` e `lintDebug`: passaram no Termux com Gradle 8.7, Android SDK 34 e AAPT2 ARM64.

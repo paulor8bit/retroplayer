@@ -1,16 +1,49 @@
-# RetroPlayer Together 2.0
+# RetroPlayer Together 2.1.1
+
+<img src="artwork/screenshots/icon.png" width="96" align="right" alt="Ícone do RetroPlayer: fita cassete com janela verde">
 
 Player Android de música e vídeo com biblioteca local, letras, YouTube Music, salas por convite, fila colaborativa e transmissão do áudio permitido de outros aplicativos.
 
 ## Instalar
 
-Baixe o **[APK da versão mais recente](https://github.com/paulor8bit/retroplayer/releases/latest/download/RetroPlayer.apk)** ou use a [cópia no repositório](apk/RetroPlayer.apk). Android 8 ou superior, ARM64. A captura de outros aplicativos exige **Android 10 ou superior**. A versão 2.0 mantém o identificador `br.com.retroplayer` e a assinatura de desenvolvimento das versões anteriores, permitindo atualizar sem desinstalar.
+Baixe o **[APK 2.1.1](apk/RetroPlayer-2.1.1.apk)** (Android 8 ou superior, ARM64). A captura de outros aplicativos exige **Android 10 ou superior**.
 
-## Uma nova identidade
+> **Vindo da 2.0?** A 2.1 e a 2.1.1 foram assinadas com uma chave nova. Desinstale a 2.0 antes de instalar (a lista de reprodução e os favoritos do app são apagados; suas músicas no celular, não). A 2.1.1 instala por cima da 2.1. A [cópia da 2.0](apk/RetroPlayer.apk) continua disponível. Os SHA256 estão em [apk/SHA256SUMS](apk/SHA256SUMS).
 
-O app e a sala usam tipografia de sistema, fundo azul-escuro, detalhes em azul-claro, superfícies discretas e controles com áreas de toque amplas. Foram retirados os mostradores decorativos, códigos de barras e mascotes da interface. A nova arte de capa, criada com imagegen, e o ícone circular seguem a mesma identidade. A sala adapta o player, a fila e a conversa para celular e computador.
+## Visual retrô, jeito moderno
 
-[Direção visual e prompt da arte](artwork/DESIGN-v2.md).
+<p align="center">
+  <img src="artwork/screenshots/player-illustration.png" width="300" alt="Tela do Player com display verde, relógio grande, analisador de espectro e teclas físicas">
+  &nbsp;
+  <img src="artwork/screenshots/guest-mobile.png" width="300" alt="Página da sala compartilhada no celular">
+</p>
+
+O app ganhou a cara dos aparelhos de som antigos:
+
+- **Painel metálico** com plaqueta de modelo e LED de energia.
+- **Display VFD verde** com relógio grande, faixa atual (TRK 01/12), título rolando e indicadores SHUF/REP/TAPE que acendem.
+- **Analisador de espectro** animado enquanto toca (decorativo, não mede o áudio).
+- **Teclas físicas** com relevo que afundam ao tocar; o play em âmbar.
+- **Barra de posição** em trilho com cursor metálico.
+- Fontes retrô **Share Tech Mono** e **Rajdhani** (SIL OFL), ícone de fita cassete.
+
+A sala dos convidados segue o mesmo estilo no celular e no computador:
+
+<p align="center"><img src="artwork/screenshots/guest-desktop.png" width="720" alt="Página da sala compartilhada no computador"></p>
+
+As imagens da sala são capturas reais da página `guest.html`, com dados de exemplo. A imagem do Player é uma **ilustração fiel** do layout nativo (mesmas cores, fontes e proporções), não uma captura do aparelho.
+
+## YouTube Music em segundo plano
+
+O YouTube Music continua tocando com a tela apagada, com o app minimizado e ao voltar para a tela inicial do RetroPlayer:
+
+- A página do YouTube nunca é avisada de que ficou "oculta", e o aviso "Ainda está ouvindo?" é fechado sozinho.
+- O player da web fica guardado (1 pixel, invisível) na tela principal, sem ser suspenso.
+- Com música tocando, o botão Voltar não volta para outro site, o que recarregava a página.
+- O app mantém processador e Wi-Fi ativos enquanto toca; play/pausa da notificação e do fone funcionam.
+- Em **⋮ → Tocar com a tela apagada**, libere o app da otimização de bateria (o app também pergunta na primeira abertura do YouTube Music).
+
+O YouTube pode mudar o site e as regras de reprodução a qualquer momento.
 
 ## Biblioteca e reprodução
 
@@ -89,6 +122,8 @@ No Termux com SDK e AAPT2 ARM64 já instalados:
 sh tools/build-termux.sh
 ```
 
+O APK 2.1.1 foi gerado sem Gradle (aapt, javac, dx e apksigner dos pacotes Ubuntu, com o `android.jar` do Robolectric `android-all` 14); por isso o código não usa lambdas. Os dois caminhos geram o mesmo app, mas com chaves de assinatura diferentes.
+
 Configure `sdk.dir` em `local.properties` ou `ANDROID_HOME`. O APK sai em `app/build/outputs/apk/debug/app-debug.apk`. Os testes usam `tools/test-json.jar` ou `TEST_JSON_JAR` apontando para `org.json:json:20240303`.
 
 Os testes executam o servidor HTTP real com adaptadores JVM e os scripts reais do convidado com adaptadores de mídia/YouTube/Web Audio. Cobrem token, estado, mídia, ranges, chat, origem, fila, uploads, áudio ao vivo, limites de ouvintes, LRC, importação e favoritos. Não substituem instalação e reprodução em aparelhos reais. Consulte [VALIDATION.md](VALIDATION.md).
@@ -97,6 +132,6 @@ Os testes executam o servidor HTTP real com adaptadores JVM e os scripts reais d
 
 ## Arte e terceiros
 
-A nova capa está em `app/src/main/res/drawable-nodpi/album_art.png`; o prompt e a ferramenta usados estão em [artwork/DESIGN-v2.md](artwork/DESIGN-v2.md). As artes e as fontes antigas foram mantidas no repositório, mas não definem a interface da versão 2.0.
+A nova capa está em `app/src/main/res/drawable-nodpi/album_art.png`; o prompt e a ferramenta usados estão em [artwork/DESIGN-v2.md](artwork/DESIGN-v2.md). As fontes Share Tech Mono e Rajdhani voltaram a ser usadas na 2.1 (licenças SIL OFL em `artwork/` e nos assets). Imagens da interface ficam em [artwork/screenshots](artwork/screenshots).
 
-Cloudflared é Apache 2.0: [licença](tools/CLOUDFLARED-LICENSE). As fontes antigas têm seus avisos SIL OFL nos assets. RetroPlayer é independente e não é afiliado ao YouTube, Google ou Cloudflare.
+Cloudflared é Apache 2.0: [licença](tools/CLOUDFLARED-LICENSE). As fontes têm seus avisos SIL OFL nos assets. RetroPlayer é independente e não é afiliado ao YouTube, Google ou Cloudflare.
